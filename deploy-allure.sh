@@ -16,7 +16,7 @@ fi
 DEPLOY_DIR="/tmp/allure-deploy"
 REPO_URL=$(git config --get remote.origin.url || echo "git@github.com:bucard-tech/bucardwebauto.git")
 
-if [ ! -d "$DEPLOY_DIR/.git" ]; then
+if ! git -C "$DEPLOY_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     rm -rf "$DEPLOY_DIR"
     git clone "$REPO_URL" "$DEPLOY_DIR"
 else
