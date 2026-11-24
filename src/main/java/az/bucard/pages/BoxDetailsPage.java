@@ -18,7 +18,10 @@ public final class BoxDetailsPage extends BasePage {
     private static final By EMPTY_STATE_MESSAGE = By.xpath(
             "//*[contains(normalize-space(), 'User not found') or contains(normalize-space(), 'No contacts') or contains(normalize-space(), 'Tapılmadı') or contains(normalize-space(), 'No users')]");
     private static final By CONTACT_ITEMS = By.cssSelector(
-            ".contact-card, .contact-item, div[class*='contact'], div[class*='user-item']");
+            ".profilesInfo .users > div:not(.emptyBox), .contact-card, .contact-item, div[class*='user-item']");
+    private static final By PLUS_ADD_BTN = By.cssSelector("button.addToBoxBtn");
+    private static final By ADD_PROFILE_MODAL = By.cssSelector(".modalBox");
+    private static final By TOAST_OR_EMPTY_NOTIFY = By.cssSelector(".Toastify__toast, div[class*='toast'], .emptyBox");
     private static final By BACK_TO_DASHBOARD_LINK = By.cssSelector(
             "a[href*='/dashboard'], .go-back");
 
@@ -57,6 +60,10 @@ public final class BoxDetailsPage extends BasePage {
 
     @Step("Qutuda profilin mövcudluğunu yoxla: '{expectedFullName}' / '{expectedUsername}'")
     public boolean containsProfile(String expectedFullName, String expectedUsername) {
+        return containsProfile(expectedFullName, expectedUsername, java.time.Duration.ofSeconds(10));
+    }
+
+    public boolean containsProfile(String expectedFullName, String expectedUsername, java.time.Duration timeout) {
         String nameLower = expectedFullName == null ? "" : expectedFullName.trim().toLowerCase(Locale.ROOT);
         String userLower = expectedUsername == null ? "" : expectedUsername.trim().toLowerCase(Locale.ROOT);
 
@@ -64,12 +71,23 @@ public final class BoxDetailsPage extends BasePage {
             return false;
         }
 
-        List<WebElement> contacts = driver.findElements(CONTACT_ITEMS);
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, timeout)
+                    .until(d -> hasProfileMatch(nameLower, userLower));
+            return true;
+        } catch (Exception ignored) {
+            return hasProfileMatch(nameLower, userLower);
+        }
+    }
+
+    private boolean hasProfileMatch(String nameLower, String userLower) {
+        List<WebElement> contacts = driver.findElements(
+                By.cssSelector(".profilesInfo .users > div:not(.emptyBox), .contact-card, .contact-item, div[class*='user-item']"));
         for (WebElement item : contacts) {
             try {
                 String text = item.getText().toLowerCase(Locale.ROOT);
-                String hrefAttr = item.getAttribute("innerHTML");
-                String combined = text + " " + (hrefAttr == null ? "" : hrefAttr.toLowerCase(Locale.ROOT));
+                String html = item.getAttribute("innerHTML");
+                String combined = text + " " + (html == null ? "" : html.toLowerCase(Locale.ROOT));
                 if ((!nameLower.isEmpty() && combined.contains(nameLower))
                         || (!userLower.isEmpty() && combined.contains(userLower))) {
                     return true;
@@ -78,9 +96,12 @@ public final class BoxDetailsPage extends BasePage {
         }
 
         try {
-            String bodyText = driver.findElement(By.tagName("body")).getText().toLowerCase(Locale.ROOT);
-            if ((!nameLower.isEmpty() && bodyText.contains(nameLower))
-                    || (!userLower.isEmpty() && bodyText.contains(userLower))) {
+            WebElement usersSection = driver.findElement(By.cssSelector(".profilesInfo .users"));
+            String sectionText = usersSection.getText().toLowerCase(Locale.ROOT);
+            String sectionHtml = usersSection.getAttribute("innerHTML");
+            String combined = sectionText + " " + (sectionHtml == null ? "" : sectionHtml.toLowerCase(Locale.ROOT));
+            if ((!nameLower.isEmpty() && combined.contains(nameLower))
+                    || (!userLower.isEmpty() && combined.contains(userLower))) {
                 return true;
             }
         } catch (Exception ignored) {}
@@ -115,5 +136,22 @@ public final class BoxDetailsPage extends BasePage {
             driver.navigate().back();
         }
         return new DashboardPage(driver);
+    }
+
+    public boolean hasPlusButton() {
+        return isElementVisible(PLUS_ADD_BTN);
+    }
+
+    @Step("Qutu daxilində '+' düyməsinə kliklə")
+    public void clickPlusButton() {
+        click(PLUS_ADD_BTN);
+    }
+
+    public boolean isAddProfileModalOpen() {
+        return isElementVisible(ADD_PROFILE_MODAL, java.time.Duration.ofSeconds(4));
+    }
+
+    public boolean hasToastOrEmptyNotice() {
+        return isElementVisible(TOAST_OR_EMPTY_NOTIFY, java.time.Duration.ofSeconds(4));
     }
 }

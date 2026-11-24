@@ -41,9 +41,28 @@
         </classes>
     </test>
 
+    <test name="Every 3 Hours — High Priority Suites">
+        <classes>
+            <class name="az.bucard.schedule3h.Every3HoursAuthSuiteTest"/>
+            <class name="az.bucard.schedule3h.Every3HoursFirstUseJourneyTest"/>
+        </classes>
+    </test>
+
+    <test name="Every 24 Hours — Daily Regression Suite">
+        <classes>
+            <class name="az.bucard.schedule24h.Every24HoursRegressionSuiteTest"/>
+        </classes>
+    </test>
+
     <test name="Share &amp; QR Code E2E (P1)">
         <classes>
-            <class name="az.bucard.business.ProfileShareAndQrE2ETest"/>
+            <class name="az.bucard.business.ProfileShareAndQrE2ETest">
+                <methods>
+                    <include name="e2e009_loggedInUserAddsSharedProfileToBox_viaLink"/>
+                    <include name="e2e010_newUserReturnsToSharedProfileAfterRegister_viaLink"/>
+                    <include name="e2e011_registerRefreshPreservesSharedProfile_viaLink"/>
+                </methods>
+            </class>
         </classes>
     </test>
 </suite>

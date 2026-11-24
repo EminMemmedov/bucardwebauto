@@ -157,6 +157,10 @@ public final class PublicProfilePage extends BasePage {
             selectedBoxName = firstCard.getText().trim();
         }
         firstCard.click();
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, Duration.ofSeconds(3))
+                    .until(d -> !d.findElements(By.cssSelector(".modalBox ul.boxList li.boxCard.selected")).isEmpty());
+        } catch (Exception ignored) {}
 
         click(MODAL_CONFIRM_ADD_BTN);
         waitForUrlContains("/box-details/");

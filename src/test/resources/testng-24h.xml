@@ -1,0 +1,33 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Bucard Web Automation — Every 24 Hours (Daily Regression)" verbose="1">
+    <test name="Every 24 Hours — Daily Functional Regression">
+        <classes>
+            <class name="az.bucard.schedule24h.Every24HoursRegressionSuiteTest"/>
+        </classes>
+    </test>
+
+    <test name="Every 24 Hours — Localization &amp; Negative Regression">
+        <classes>
+            <class name="az.bucard.smoke.LocalizationSmokeTest"/>
+            <class name="az.bucard.smoke.NegativeScenariosSmokeTest"/>
+        </classes>
+    </test>
+
+    <test name="Every 24 Hours — Business Core Suites (P0, P1, P2)">
+        <classes>
+            <class name="az.bucard.business.BoxesAndContactsBusinessTest"/>
+            <class name="az.bucard.business.SubscriptionAndBonusBusinessTest"/>
+            <class name="az.bucard.business.NotificationsBusinessTest"/>
+        </classes>
+    </test>
+
+    <test name="Every 24 Hours — Share Refresh E2E (Link-Only)">
+        <classes>
+            <class name="az.bucard.business.ProfileShareAndQrE2ETest">
+                <methods>
+                    <include name="e2e011_registerRefreshPreservesSharedProfile_viaLink"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+</suite>

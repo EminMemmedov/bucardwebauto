@@ -355,6 +355,8 @@ def generate_gallery(report_dir):
 
     records = []
     category_order = [
+        "3 Saatlıq Yoxlama (Every 3H)",
+        "24 Saatlıq Reqressiya (Every 24H)",
         "İctimai Səhifələr və Naviqasiya",
         "Çoxdillilik (AZ / EN / RU)",
         "Giriş və Avtorizasiya",
@@ -405,6 +407,10 @@ def generate_gallery(report_dir):
         category = "Digər Testlər"
         if "unit" in full_name.lower() or "ConfigTest" in full_name or "SanitizerTest" in full_name or "QrCodeDecoderTest" in full_name:
             category = "Vahid (Unit) Testlər"
+        elif "Every3Hours" in full_name:
+            category = "3 Saatlıq Yoxlama (Every 3H)"
+        elif "Every24Hours" in full_name:
+            category = "24 Saatlıq Reqressiya (Every 24H)"
         elif name_clean.startswith("DYN") or "DynamicRegistration" in full_name:
             category = "Dinamik Qeydiyyat və Giriş"
         elif name_clean.startswith("E2E-") or "ProfileShareAndQr" in full_name:

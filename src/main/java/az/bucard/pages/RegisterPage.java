@@ -20,6 +20,8 @@ public final class RegisterPage extends BasePage {
             "a[href*='/login'], .haveAccount a");
     private static final By ERROR_ALERT = By.cssSelector(
             "span.errorAlert, div.errorAlert, p.errorAlert, .alert, .Toastify__toast, div[class*='toast'], div[class*='alert']");
+    private static final By FORM_ERROR_ONLY = By.cssSelector(
+            "span.errorAlert, div.errorAlert, p.errorAlert, span.errorMessage");
 
     public RegisterPage(WebDriver driver) {
         super(driver);
@@ -97,10 +99,55 @@ public final class RegisterPage extends BasePage {
     public DashboardPage registerNewUser(String email, String password) {
         fillCredentials(email, password);
         submit();
-        try {
-            wait.until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
-        } catch (Exception ignored) {}
+        if (!waitForDashboardOrDetectError(java.time.Duration.ofSeconds(20))) {
+            if (isOnDashboard()) {
+                return new DashboardPage(driver);
+            }
+            try {
+                Thread.sleep(4000);
+            } catch (InterruptedException ignored) {}
+            if (isOnDashboard()) {
+                return new DashboardPage(driver);
+            }
+            driver.navigate().refresh();
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException ignored) {}
+            if (isOnDashboard()) {
+                return new DashboardPage(driver);
+            }
+            visible(EMAIL_FIELD);
+            fillCredentials(email, password);
+            submit();
+            try {
+                new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(22))
+                        .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
+            } catch (Exception ignored) {}
+        }
         return new DashboardPage(driver);
+    }
+
+    private boolean isOnDashboard() {
+        String url = driver.getCurrentUrl();
+        return url != null && url.contains("/dashboard");
+    }
+
+    private boolean waitForDashboardOrDetectError(java.time.Duration timeout) {
+        long deadline = System.currentTimeMillis() + timeout.toMillis();
+        while (System.currentTimeMillis() < deadline) {
+            if (isOnDashboard()) {
+                return true;
+            }
+            if (isElementVisible(FORM_ERROR_ONLY, java.time.Duration.ofMillis(250))) {
+                return false;
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ignored) {
+                break;
+            }
+        }
+        return isOnDashboard();
     }
 
     @Step("Xəta bildirişinin (errorAlert) mövcudluğunu yoxla")

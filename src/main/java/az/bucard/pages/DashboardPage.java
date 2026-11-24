@@ -40,22 +40,24 @@ public final class DashboardPage extends BasePage {
             "a[href*='/box-details/']");
     private static final By NOTIFICATION_ICON = By.cssSelector(
             "div[class*='notification'], a[href*='/notification'], svg.bellIcon, .notificationBell");
+    private static final By SIDEBAR_LOGOUT_ICON = By.cssSelector(
+            "div.logOutIcon, img[alt='logout-icon']");
     private static final By LOGOUT_BUTTON = By.xpath(
-            "//*[contains(@class, 'logout') or contains(@href, '/logout') or normalize-space()='Log out' or normalize-space()='Çıxış']");
+            "//*[contains(@class, 'logOutIcon') or contains(@class, 'logout') or contains(@href, '/logout') or normalize-space()='Log out' or normalize-space()='Sign out' or normalize-space()='Çıxış']");
     private static final By USER_DROPDOWN = By.cssSelector(
             "div[class*='userProfile'], div[class*='profileDropdown'], .avatarSmall");
     private static final By SHARE_HEADER_ICON = By.cssSelector(
-            ".dashboardHeader .shareIcon");
+            ".dashboardHeader .shareIcon, .sectionHeader .shareIcon, [class*='shareIcon']");
     private static final By SHARED_PROFILE_MODAL = By.cssSelector(
-            ".sharedProfileModal.active");
+            ".sharedProfileModal.active .modalBox, .sharedProfileModal.active h3, .sharedProfileModal.active .sharedLink");
     private static final By SHARED_MODAL_LINK = By.cssSelector(
-            ".sharedProfileModal .sharedLink");
+            ".sharedProfileModal.active .sharedLink");
     private static final By SHARED_MODAL_QR_IMG = By.cssSelector(
-            ".sharedProfileModal .qrCode img");
+            ".sharedProfileModal.active .qrCode img");
     private static final By SHARED_MODAL_OVERLAY = By.cssSelector(
-            ".sharedProfileModal .modalOverlay");
+            ".sharedProfileModal.active .modalOverlay, .sharedProfileModal.active .closeModal");
 
-    public record ShareProfileInfo(String shareLink, String qrImageUrl, String username) {}
+    public record ShareProfileInfo(String shareLink, String qrImageUrl, String username, boolean modalOpened) {}
 
     public DashboardPage(WebDriver driver) {
         super(driver);
@@ -76,14 +78,40 @@ public final class DashboardPage extends BasePage {
 
     public void dismissModalIfPresent() {
         try {
-            if (isElementPresent(MODAL_CLOSE_BUTTON)) {
-                driver.findElement(MODAL_CLOSE_BUTTON).click();
-            } else if (isElementPresent(OVERLAY)) {
-                driver.findElement(OVERLAY).click();
+            Thread.sleep(450);
+        } catch (InterruptedException ignored) {}
+
+        By[] closeCandidates = {
+                By.cssSelector(".customModal.active .bonusCloseIcon"),
+                By.cssSelector(".bonusCloseIcon"),
+                By.cssSelector(".customModal.active img[alt='close-icon']"),
+                By.cssSelector(".customModal.active .closeModal"),
+                By.xpath("//button[normalize-space()='Keep it private']"),
+                By.cssSelector(".customModal.active button[class*='close']")
+        };
+
+        for (int round = 0; round < 3; round++) {
+            boolean clickedAny = false;
+            for (By by : closeCandidates) {
+                for (WebElement el : driver.findElements(by)) {
+                    try {
+                        if (el.isDisplayed()) {
+                            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+                            clickedAny = true;
+                            Thread.sleep(300);
+                        }
+                    } catch (Exception ignored) {}
+                }
             }
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("div.overlay, .bonusCloseIcon")));
-        } catch (Exception ignored) {
+            if (!clickedAny) {
+                break;
+            }
         }
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, Duration.ofSeconds(3))
+                    .until(ExpectedConditions.invisibilityOfElementLocated(
+                            By.cssSelector(".customModal.active, .bonusInfoContainer")));
+        } catch (Exception ignored) {}
     }
 
     public boolean hasHeaderSearchInput() {
@@ -214,18 +242,53 @@ public final class DashboardPage extends BasePage {
         waitForPreloaderToDisappear();
         dismissModalIfPresent();
 
-        if (isElementPresent(USER_DROPDOWN)) {
-            try {
-                click(USER_DROPDOWN);
-                Thread.sleep(500);
-            } catch (Exception ignored) {}
-        }
+        boolean loggedOutViaUi = false;
+        try {
+            WebElement logoutTrigger = findFirstDisplayed(SIDEBAR_LOGOUT_ICON, Duration.ofSeconds(4));
+            if (logoutTrigger != null) {
+                try {
+                    logoutTrigger.click();
+                } catch (Exception e) {
+                    ((JavascriptExecutor) driver).executeScript("arguments[0].click();", logoutTrigger);
+                }
+                By confirmBtn = By.xpath(
+                        "//button[normalize-space()='Log out' or normalize-space()='Sign out' or normalize-space()='Çıxış' or normalize-space()='Выйти']");
+                WebElement confirm = findFirstDisplayed(confirmBtn, Duration.ofSeconds(4));
+                if (confirm != null) {
+                    try {
+                        confirm.click();
+                    } catch (Exception e) {
+                        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", confirm);
+                    }
+                    loggedOutViaUi = true;
+                    try {
+                        new org.openqa.selenium.support.ui.WebDriverWait(driver, Duration.ofSeconds(6))
+                                .until(d -> !d.getCurrentUrl().contains("/dashboard"));
+                    } catch (Exception ignored) {}
+                }
+            } else {
+                WebElement fallbackBtn = findFirstDisplayed(LOGOUT_BUTTON, Duration.ofSeconds(2));
+                if (fallbackBtn != null) {
+                    fallbackBtn.click();
+                    loggedOutViaUi = true;
+                    Thread.sleep(600);
+                }
+            }
+        } catch (Exception ignored) {}
 
-        if (isElementPresent(LOGOUT_BUTTON)) {
-            click(LOGOUT_BUTTON);
-        } else {
-            // Birbaşa settings və ya /login ünvanına yönləndirmə
-            driver.get(driver.getCurrentUrl().replaceAll("/dashboard.*", "/login"));
+        // Çıxışdan sonra sessiya tokenlərinin təmizləndiyini və /login açıldığını təmin et
+        try {
+            Object token = ((JavascriptExecutor) driver).executeScript("return localStorage.getItem('X-Authorization');");
+            if (!loggedOutViaUi || token != null) {
+                ((JavascriptExecutor) driver).executeScript(
+                        "localStorage.removeItem('userIn'); localStorage.removeItem('X-Authorization'); localStorage.removeItem('X-Refresh'); localStorage.removeItem('tokenDate');");
+            }
+        } catch (Exception ignored) {}
+
+        String current = driver.getCurrentUrl();
+        if (!current.contains("/login")) {
+            String baseOrigin = current.replaceAll("^(https?://[^/]+).*$", "$1");
+            driver.get(baseOrigin + "/login");
         }
 
         try {
@@ -240,43 +303,85 @@ public final class DashboardPage extends BasePage {
         waitForPreloaderToDisappear();
         dismissModalIfPresent();
 
-        if (isElementVisible(SHARE_HEADER_ICON, Duration.ofSeconds(5))) {
-            click(SHARE_HEADER_ICON);
-        } else {
-            click(SHARE_ELEMENT);
+        WebElement shareTrigger = findFirstDisplayed(SHARE_HEADER_ICON, Duration.ofSeconds(5));
+        if (shareTrigger == null) {
+            shareTrigger = findFirstDisplayed(SHARE_ELEMENT, Duration.ofSeconds(3));
+        }
+        if (shareTrigger != null) {
+            try {
+                shareTrigger.click();
+            } catch (Exception e) {
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", shareTrigger);
+            }
         }
 
-        visible(SHARED_PROFILE_MODAL);
+        boolean modalOpened = waitAnyDisplayed(SHARED_PROFILE_MODAL, Duration.ofSeconds(6));
+        if (!modalOpened) {
+            dismissModalIfPresent();
+            WebElement retryTrigger = findFirstDisplayed(SHARE_HEADER_ICON, Duration.ofSeconds(3));
+            if (retryTrigger != null) {
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", retryTrigger);
+                modalOpened = waitAnyDisplayed(SHARED_PROFILE_MODAL, Duration.ofSeconds(5));
+            }
+        }
 
         String shareLink = "";
-        try {
-            WebElement linkEl = visible(SHARED_MODAL_LINK);
-            shareLink = linkEl.getAttribute("href");
-            if (shareLink == null || shareLink.isBlank()) {
-                shareLink = linkEl.getText().trim();
-            }
-        } catch (Exception ignored) {}
+        WebElement linkEl = findFirstDisplayed(SHARED_MODAL_LINK, Duration.ofSeconds(2));
+        if (linkEl != null) {
+            try {
+                shareLink = linkEl.getAttribute("href");
+                if (shareLink == null || shareLink.isBlank()) {
+                    shareLink = linkEl.getText().trim();
+                }
+            } catch (Exception ignored) {}
+        }
 
         String qrImageUrl = "";
-        try {
-            if (isElementVisible(SHARED_MODAL_QR_IMG, Duration.ofSeconds(5))) {
-                qrImageUrl = visible(SHARED_MODAL_QR_IMG).getAttribute("src");
-            }
-        } catch (Exception ignored) {}
+        WebElement qrEl = findFirstDisplayed(SHARED_MODAL_QR_IMG, Duration.ofSeconds(2));
+        if (qrEl != null) {
+            try {
+                qrImageUrl = qrEl.getAttribute("src");
+            } catch (Exception ignored) {}
+        }
 
         String username = extractUsernameFromUrl(shareLink);
 
-        try {
-            if (isElementVisible(SHARED_MODAL_OVERLAY, Duration.ofSeconds(2))) {
-                click(SHARED_MODAL_OVERLAY);
-            }
-        } catch (Exception ignored) {}
+        WebElement overlayEl = findFirstDisplayed(SHARED_MODAL_OVERLAY, Duration.ofSeconds(1));
+        if (overlayEl != null) {
+            try {
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", overlayEl);
+            } catch (Exception ignored) {}
+        }
 
         return new ShareProfileInfo(
                 shareLink == null ? "" : shareLink.trim(),
                 qrImageUrl == null ? "" : qrImageUrl.trim(),
-                username
+                username,
+                modalOpened
         );
+    }
+
+    private WebElement findFirstDisplayed(By locator, Duration timeout) {
+        long deadline = System.currentTimeMillis() + timeout.toMillis();
+        while (System.currentTimeMillis() < deadline) {
+            for (WebElement el : driver.findElements(locator)) {
+                try {
+                    if (el.isDisplayed()) {
+                        return el;
+                    }
+                } catch (Exception ignored) {}
+            }
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException ignored) {
+                break;
+            }
+        }
+        return null;
+    }
+
+    private boolean waitAnyDisplayed(By locator, Duration timeout) {
+        return findFirstDisplayed(locator, timeout) != null;
     }
 
     private String extractUsernameFromUrl(String url) {

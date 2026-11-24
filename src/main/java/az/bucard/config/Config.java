@@ -50,6 +50,10 @@ public final class Config {
         return getSetting("bucard.baseUrl", "BUCARD_BASE_URL", "https://bucard.az");
     }
 
+    public static String apiBaseUrl() {
+        return getSetting("bucard.apiBaseUrl", "BUCARD_API_BASE_URL", "https://api.bucard.az");
+    }
+
     public static boolean headless() {
         return Boolean.parseBoolean(getSetting("browser.headless", "BROWSER_HEADLESS", "true"));
     }
@@ -149,6 +153,42 @@ public final class Config {
 
     public static boolean isProShareTargetAvailable() {
         String shareUrl = proShareUrl();
-        return (shareUrl != null && !shareUrl.isBlank()) || isProLoginAvailable();
+        return (shareUrl != null && !shareUrl.isBlank()) || isProLoginAvailable()
+                || (publicProUsername() != null && !publicProUsername().isBlank())
+                || isFreeLoginAvailable();
+    }
+
+    public static String freeUser() {
+        return getSetting("bucard.free.user", "BUCARD_FREE_USER", null);
+    }
+
+    public static String freePassword() {
+        return getSetting("bucard.free.password", "BUCARD_FREE_PASSWORD", null);
+    }
+
+    public static String freeUsername() {
+        return getSetting("bucard.free.username", "BUCARD_FREE_USERNAME", null);
+    }
+
+    public static String freeFullName() {
+        return getSetting("bucard.free.fullName", "BUCARD_FREE_FULLNAME", null);
+    }
+
+    public static boolean isFreeLoginAvailable() {
+        String user = freeUser();
+        String pass = freePassword();
+        return user != null && !user.isBlank() && pass != null && !pass.isBlank();
+    }
+
+    public static String publicProUsername() {
+        return getSetting("bucard.public.pro.username", "BUCARD_PUBLIC_PRO_USERNAME", null);
+    }
+
+    public static String publicProFullName() {
+        return getSetting("bucard.public.pro.fullName", "BUCARD_PUBLIC_PRO_FULLNAME", null);
+    }
+
+    public static String reportScheduleName() {
+        return getSetting("bucard.report.schedule", "BUCARD_REPORT_SCHEDULE", "Smoke / Manual");
     }
 }

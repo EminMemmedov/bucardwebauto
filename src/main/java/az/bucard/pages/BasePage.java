@@ -68,10 +68,13 @@ public abstract class BasePage {
         } catch (ElementClickInterceptedException e) {
             // Dismiss overlay or modal if present
             try {
-                By dismissLocators = By.cssSelector("div.closeModal, img[alt='close-icon'], div.overlay");
-                if (isElementPresent(dismissLocators)) {
-                    driver.findElement(dismissLocators).click();
-                    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("div.overlay")));
+                By dismissLocators = By.cssSelector(".customModal.active .bonusCloseIcon, .bonusCloseIcon, .customModal.active img[alt='close-icon'], .customModal.active div.closeModal");
+                for (WebElement closeEl : driver.findElements(dismissLocators)) {
+                    if (closeEl.isDisplayed()) {
+                        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", closeEl);
+                        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".customModal.active, .bonusInfoContainer")));
+                        break;
+                    }
                 }
             } catch (Exception ignored) {
             }

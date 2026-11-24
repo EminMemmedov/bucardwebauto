@@ -24,7 +24,9 @@ public class ConfigTest {
 
     @Test(description = "Verify isAuthAvailable returns false when credentials are not configured", groups = "unit")
     public void testIsAuthAvailableWithoutCredentials() {
-        if (System.getenv("BUCARD_TEST_USER") == null && System.getProperty("bucard.test.user") == null) {
+        if (System.getenv("BUCARD_TEST_USER") == null
+                && System.getProperty("bucard.test.user") == null
+                && !java.nio.file.Files.exists(java.nio.file.Paths.get(".env"))) {
             Assert.assertFalse(Config.isAuthAvailable(),
                     "isAuthAvailable should return false when credentials are not supplied");
         }

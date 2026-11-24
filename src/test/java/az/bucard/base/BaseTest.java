@@ -40,6 +40,11 @@ public abstract class BaseTest {
             } finally {
                 DriverFactory.quitDriver(driver);
                 DRIVER_HOLDER.remove();
+                try {
+                    Thread.sleep(1200);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
             }
         }
     }

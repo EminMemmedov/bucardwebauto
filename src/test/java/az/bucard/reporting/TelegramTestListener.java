@@ -99,6 +99,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
 
     @Override
     public void onTestSkipped(ITestResult result) {
+        if (result.wasRetried()) {
+            return;
+        }
         SKIPPED.incrementAndGet();
         double duration = (result.getEndMillis() - result.getStartMillis()) / 1000.0;
         String cls = result.getTestClass().getRealClass().getSimpleName();
@@ -149,6 +152,7 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
 
         StringBuilder sb = new StringBuilder();
         sb.append(systemStatusHeader).append("\n");
+        sb.append("📅 <b>Cədvəl (Rejim):</b> ").append(escapeHtml(Config.reportScheduleName())).append("\n");
         sb.append("🎯 <b>Hədəf:</b> ").append(escapeHtml(Config.baseUrl())).append("\n");
         sb.append("🕒 <b>İcra tarixi və vaxtı:</b> ").append(executionDateTime).append("\n");
         sb.append("⏱ <b>Müddət:</b> ").append(String.format("%.1fs", totalSeconds))
@@ -341,6 +345,7 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
                 java.util.Properties props = new java.util.Properties();
                 props.setProperty("Tətbiq (Application)", "Bucard Web (https://bucard.az)");
                 props.setProperty("Mühit (Environment)", "Production");
+                props.setProperty("Cədvəl / Rejim (Schedule)", Config.reportScheduleName());
                 props.setProperty("Test Növü (Test Type)", "Smoke & UI Visual Verification");
                 props.setProperty("Brauzer (Browser)", Config.browser() + (Config.headless() ? " (headless)" : " (headed)"));
                 props.setProperty("Əməliyyat Sistemi (OS)", System.getProperty("os.name") + " " + System.getProperty("os.version"));
@@ -360,6 +365,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
     }
 
     private void deployAllureReport() {
+        if ("true".equalsIgnoreCase(System.getenv("SKIP_AUTO_ALLURE_DEPLOY"))) {
+            return;
+        }
         try {
             boolean hasUiTests = TEST_RECORDS.stream()
                     .anyMatch(r -> !"unit".equalsIgnoreCase(r.featureName())
