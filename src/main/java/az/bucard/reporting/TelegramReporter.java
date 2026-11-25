@@ -1,6 +1,7 @@
 package az.bucard.reporting;
 
 import az.bucard.config.Config;
+import az.bucard.utils.Sanitizer;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -27,11 +28,14 @@ public final class TelegramReporter {
         String token = Config.telegramBotToken();
         String chatId = Config.telegramChatId();
         if (token == null || token.isBlank() || chatId == null || chatId.isBlank()) {
-            // Telegram secrets not provided - skip reporting silently
+            System.out.println("ℹ️ Telegram bildirişi ötürüldü: TELEGRAM_BOT_TOKEN və ya TELEGRAM_CHAT_ID təyin edilməyib.");
             return;
         }
+        token = token.trim();
+        chatId = chatId.trim();
 
-        String body = "chat_id=" + encode(chatId) + "&parse_mode=HTML&text=" + encode(htmlMessage);
+        String safeHtml = truncateForTelegram(htmlMessage, 3900);
+        String body = "chat_id=" + encode(chatId) + "&parse_mode=HTML&text=" + encode(safeHtml);
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("https://api.telegram.org/bot" + token + "/sendMessage"))
                 .timeout(Duration.ofSeconds(15))
@@ -41,8 +45,31 @@ public final class TelegramReporter {
 
         try {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() >= 300) {
-                System.err.println("Warning: Telegram notification returned HTTP " + response.statusCode());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                markTelegramSent();
+                System.out.println("✅ Telegram hesabatı uğurla göndərildi!");
+                return;
+            }
+            System.err.println("❌ Telegram API HTTP " + response.statusCode() + ": "
+                    + Sanitizer.sanitizeErrorMessage(response.body()));
+
+            if (response.statusCode() == 400) {
+                String plainText = stripHtmlTags(safeHtml);
+                String fallbackBody = "chat_id=" + encode(chatId) + "&text=" + encode(plainText);
+                HttpRequest fallbackReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.telegram.org/bot" + token + "/sendMessage"))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(fallbackBody))
+                        .build();
+                HttpResponse<String> fallbackResp = httpClient.send(fallbackReq, HttpResponse.BodyHandlers.ofString());
+                if (fallbackResp.statusCode() >= 200 && fallbackResp.statusCode() < 300) {
+                    markTelegramSent();
+                    System.out.println("✅ Telegram hesabatı plain-text olaraq göndərildi!");
+                } else {
+                    System.err.println("❌ Telegram plain-text fallback HTTP " + fallbackResp.statusCode() + ": "
+                            + Sanitizer.sanitizeErrorMessage(fallbackResp.body()));
+                }
             }
         } catch (IOException e) {
             System.err.println("Warning: Could not send Telegram test summary: " + e.getMessage());
@@ -50,6 +77,42 @@ public final class TelegramReporter {
             Thread.currentThread().interrupt();
             System.err.println("Warning: Telegram report was interrupted");
         }
+    }
+
+    private static void markTelegramSent() {
+        try {
+            Path marker = Path.of("target", "telegram_sent.ok");
+            Files.createDirectories(marker.getParent());
+            Files.writeString(marker, "ok");
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String truncateForTelegram(String text, int maxLen) {
+        if (text == null) {
+            return "";
+        }
+        if (text.length() <= maxLen) {
+            return text;
+        }
+        String cut = text.substring(0, maxLen);
+        int lastOpen = cut.lastIndexOf('<');
+        int lastClose = cut.lastIndexOf('>');
+        if (lastOpen > lastClose) {
+            cut = cut.substring(0, lastOpen);
+        }
+        return cut + "\n...";
+    }
+
+    private static String stripHtmlTags(String html) {
+        if (html == null) {
+            return "";
+        }
+        return html.replaceAll("<[^>]+>", "")
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"");
     }
 
     public void sendPhoto(Path photoPath, String caption) {
@@ -101,7 +164,8 @@ public final class TelegramReporter {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 300) {
-                System.err.println("Warning: Telegram sendPhoto returned HTTP " + response.statusCode());
+                System.err.println("Warning: Telegram sendPhoto returned HTTP " + response.statusCode() + ": "
+                        + Sanitizer.sanitizeErrorMessage(response.body()));
             }
         } catch (Exception e) {
             System.err.println("Warning: Could not send Telegram photo: " + e.getMessage());
@@ -114,6 +178,8 @@ public final class TelegramReporter {
         if (token == null || token.isBlank() || chatId == null || chatId.isBlank()) {
             return;
         }
+        token = token.trim();
+        chatId = chatId.trim();
         if (docPath == null || !Files.exists(docPath)) {
             return;
         }
@@ -157,7 +223,8 @@ public final class TelegramReporter {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 300) {
-                System.err.println("Warning: Telegram sendDocument returned HTTP " + response.statusCode());
+                System.err.println("Warning: Telegram sendDocument returned HTTP " + response.statusCode() + ": "
+                        + Sanitizer.sanitizeErrorMessage(response.body()));
             }
         } catch (Exception e) {
             System.err.println("Warning: Could not send Telegram document: " + e.getMessage());

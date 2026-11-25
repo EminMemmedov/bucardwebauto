@@ -40,13 +40,30 @@ public abstract class BaseTest {
             } finally {
                 DriverFactory.quitDriver(driver);
                 DRIVER_HOLDER.remove();
-                try {
-                    Thread.sleep(1200);
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
+                long pauseMs = resolveTestPauseMs();
+                if (pauseMs > 0) {
+                    try {
+                        Thread.sleep(pauseMs);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
         }
+    }
+
+    private static long resolveTestPauseMs() {
+        String raw = System.getProperty("bucard.test.pause.ms");
+        if (raw == null || raw.isBlank()) {
+            raw = System.getenv("BUCARD_TEST_PAUSE_MS");
+        }
+        if (raw != null && !raw.isBlank()) {
+            try {
+                return Math.max(0L, Long.parseLong(raw.trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 500L;
     }
 
     @Attachment(value = "{title}", type = "image/png")

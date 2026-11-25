@@ -50,6 +50,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
         FAILED.set(0);
         SKIPPED.set(0);
         TEST_RECORDS.clear();
+        try {
+            Files.deleteIfExists(Path.of("target", "telegram_sent.ok"));
+        } catch (Exception ignored) {}
         loadPreviousRunState();
     }
 
@@ -365,7 +368,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
     }
 
     private void deployAllureReport() {
-        if ("true".equalsIgnoreCase(System.getenv("SKIP_AUTO_ALLURE_DEPLOY"))) {
+        if ("true".equalsIgnoreCase(System.getenv("SKIP_AUTO_ALLURE_DEPLOY"))
+                || "true".equalsIgnoreCase(System.getenv("GITHUB_ACTIONS"))
+                || "true".equalsIgnoreCase(System.getenv("CI"))) {
             return;
         }
         try {
