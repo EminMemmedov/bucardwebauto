@@ -58,6 +58,8 @@ public class ForgotPasswordOtpEndToEndTest extends BaseTest {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
         wait.until(d -> forgotPage.isOtpStepDisplayed());
         Assert.assertTrue(forgotPage.isOtpStepDisplayed(), "E-poçt göndərildikdən sonra 4-rəqəmli OTP daxiletmə addımı görünməlidir");
+        Assert.assertEquals(forgotPage.getOtpInputCount(), 4, "Formada düz 4 OTP daxiletmə xanası olmalıdır");
+        Assert.assertFalse(forgotPage.getOtpTimerText().isEmpty(), "OTP gözləmə taymeri aktiv işləməlidir");
         attachScreenshot("2. OTP Daxiletmə Addımı və Taymer");
 
         // Poçt qutusundan OTP kodunun oxunması
@@ -112,7 +114,5 @@ public class ForgotPasswordOtpEndToEndTest extends BaseTest {
             attachScreenshot("3. OTP Addımı Təsdiqləndi (SMTP Gözləmə)");
             Assert.assertTrue(forgotPage.isOtpStepDisplayed(), "OTP xanaları və taymer addımı aktiv olmalıdır");
         }
-        Assert.assertEquals(forgotPage.getOtpInputCount(), 4, "Formada düz 4 OTP daxiletmə xanası olmalıdır");
-        Assert.assertFalse(forgotPage.getOtpTimerText().isEmpty(), "OTP gözləmə taymeri aktiv işləməlidir");
     }
 }
