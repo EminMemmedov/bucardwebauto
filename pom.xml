@@ -14,7 +14,7 @@
         <testng.version>7.10.2</testng.version>
         <slf4j.version>1.7.36</slf4j.version>
         <allure.version>2.29.0</allure.version>
-        <aspectj.version>1.9.22.1</aspectj.version>
+        <aspectj.version>1.9.27</aspectj.version>
         <bucard.baseUrl>https://bucard.az</bucard.baseUrl>
         <browser.headless>true</browser.headless>
         <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
@@ -83,6 +83,7 @@
                     <suiteXmlFiles>
                         <suiteXmlFile>${suiteXmlFile}</suiteXmlFile>
                     </suiteXmlFiles>
+                    <argLine>-javaagent:${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar</argLine>
                     <systemPropertyVariables>
                         <bucard.baseUrl>${bucard.baseUrl}</bucard.baseUrl>
                         <browser.headless>${browser.headless}</browser.headless>

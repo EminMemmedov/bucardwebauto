@@ -36,25 +36,9 @@ public class BoxesAndContactsBusinessTest extends BaseTest {
     }
 
     private DashboardPage performLogin() {
-        WebDriver driver = getDriver();
-        driver.get(Config.baseUrl() + "/dashboard");
-        DashboardPage page = new DashboardPage(driver);
-        page.waitForPreloaderToDisappear();
-        page.dismissModalIfPresent();
-
-        if (driver.getCurrentUrl().contains("/dashboard") && page.isLoaded()) {
-            return page;
-        }
-
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(DynamicCredentialsHolder.getEffectiveUser(), DynamicCredentialsHolder.getEffectivePassword());
-
-        page.waitForUrlContains("/dashboard");
-        page.waitForPreloaderToDisappear();
-        page.dismissModalIfPresent();
-        Assert.assertTrue(page.isLoaded(), "Dashboard uğurla açılmalıdır");
-        return page;
+        return loginOrReuseDashboardSession(
+                DynamicCredentialsHolder.getEffectiveUser(),
+                DynamicCredentialsHolder.getEffectivePassword());
     }
 
     @Test(description = "BIZ-P1-01: Qutuların idarə edilməsi (Yaradılma, Ad dəyişmə, Baxış və Təmizlənmə)", groups = {"business", "p1", "boxes"})
@@ -106,14 +90,12 @@ public class BoxesAndContactsBusinessTest extends BaseTest {
         ContactsPage contactsPage = new ContactsPage(getDriver());
         if (contactsPage.isElementVisible(org.openqa.selenium.By.xpath("//button[contains(normalize-space(), 'Add Contact') or contains(normalize-space(), 'Kontakt əlavə et')]"))) {
             String contactName = "AUTO_TEST_USER_" + (System.currentTimeMillis() % 10000);
-            try {
-                boolean added = contactsPage.addContact(contactName, "+994501234567", "autotest@bucard.az");
-                attachScreenshot("Yeni Kontakt Əlavə Edilməsi");
-                if (added && contactsPage.hasContact(contactName)) {
-                    contactsPage.deleteContact(contactName);
-                    attachScreenshot("Kontaktın Silinməsindən Sonrakı Vəziyyət");
-                }
-            } catch (Exception ignored) {}
+            boolean added = contactsPage.addContact(contactName, "+994501234567", "autotest@bucard.az");
+            attachScreenshot("Yeni Kontakt Əlavə Edilməsi");
+            Assert.assertTrue(added && contactsPage.hasContact(contactName),
+                    "Yeni əlavə edilmiş kontakt siyahıda görünməlidir: " + contactName);
+            contactsPage.deleteContact(contactName);
+            attachScreenshot("Kontaktın Silinməsindən Sonrakı Vəziyyət");
         } else {
             Assert.assertTrue(boxDetails.hasContactSearch() || boxDetails.hasEmptyState() || boxDetails.isLoaded(),
                     "Qutuda kontakt axtarışı, boş vəziyyət və ya qutu detalları əks olunmalıdır");

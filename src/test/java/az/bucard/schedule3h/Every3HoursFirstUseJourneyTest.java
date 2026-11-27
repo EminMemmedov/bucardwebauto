@@ -42,28 +42,7 @@ public class Every3HoursFirstUseJourneyTest extends BaseTest {
     }
 
     private DashboardPage loginAs(String email, String password) {
-        WebDriver driver = getDriver();
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(email, password);
-        DashboardPage dashboard = new DashboardPage(driver);
-        try {
-            new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(22))
-                    .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
-        } catch (Exception ignored) {}
-        if (!driver.getCurrentUrl().contains("/dashboard")) {
-            try {
-                Thread.sleep(1500);
-            } catch (InterruptedException ignored) {}
-            loginPage.open(Config.baseUrl());
-            loginPage.login(email, password);
-            try {
-                new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(22))
-                        .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
-            } catch (Exception ignored) {}
-        }
-        Assert.assertTrue(dashboard.isLoaded(), "Dashboard açılmalıdır: " + email);
-        return dashboard;
+        return loginToDashboard(email, password);
     }
 
     private DashboardPage loginAsFree() {
@@ -252,17 +231,15 @@ public class Every3HoursFirstUseJourneyTest extends BaseTest {
             // 2. Free hesab sistemə daxil olur və hədəf fərdi qutu yaradır
             DashboardPage dashboard = loginAsFree();
             BoxManagementPage boxMgmt = dashboard.openBoxManagement();
-            if (boxMgmt.createBox(dstBoxName) && boxMgmt.isBoxPresent(dstBoxName)) {
-                BoxDetailsPage customBox = boxMgmt.openCustomBoxByName(dstBoxName);
-                Assert.assertTrue(customBox.hasPlusButton(), "TC-BOX-016: Fərdi qutuda '+' düyməsi olmalıdır");
-                try {
-                    Thread.sleep(1500);
-                } catch (InterruptedException ignored) {}
-                customBox.clickPlusButton();
-                Assert.assertTrue(customBox.isAddProfileModalOpen(),
-                        "TC-BOX-016: Fərdi qutuda '+' kliklədikdə Persons seçim modalı açılmalıdır");
-                attachScreenshot("TC-BOX-016 — Fərdi Qutuda '+' Siyahısı");
-            }
+            boolean created = boxMgmt.createBox(dstBoxName) && boxMgmt.isBoxPresent(dstBoxName);
+            Assert.assertTrue(created, "TC-BOX-009/016: Hədəf fərdi qutu yaradılmalıdır (" + dstBoxName + ")");
+            BoxDetailsPage customBox = boxMgmt.openCustomBoxByName(dstBoxName);
+            Assert.assertTrue(customBox.isLoaded(), "TC-BOX-016: Fərdi qutu açılmalıdır");
+            Assert.assertTrue(customBox.hasPlusButton(), "TC-BOX-016: Fərdi qutuda '+' düyməsi olmalıdır");
+            customBox.clickPlusButton();
+            Assert.assertTrue(customBox.isAddProfileModalOpen(),
+                    "TC-BOX-016: Fərdi qutuda '+' kliklədikdə Persons seçim modalı açılmalıdır");
+            attachScreenshot("TC-BOX-016 — Fərdi Qutuda '+' Siyahısı");
         } finally {
             String tok = freeToken != null ? freeToken
                     : BucardApiHelper.loginAndGetToken(Config.freeUser(), Config.freePassword());

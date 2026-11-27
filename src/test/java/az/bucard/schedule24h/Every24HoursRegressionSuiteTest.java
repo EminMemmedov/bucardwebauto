@@ -43,28 +43,7 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
     }
 
     private DashboardPage loginAs(String email, String password) {
-        WebDriver driver = getDriver();
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(email, password);
-        DashboardPage dashboard = new DashboardPage(driver);
-        try {
-            new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(22))
-                    .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
-        } catch (Exception ignored) {}
-        if (!driver.getCurrentUrl().contains("/dashboard")) {
-            try {
-                Thread.sleep(1500);
-            } catch (InterruptedException ignored) {}
-            loginPage.open(Config.baseUrl());
-            loginPage.login(email, password);
-            try {
-                new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(22))
-                        .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("/dashboard"));
-            } catch (Exception ignored) {}
-        }
-        Assert.assertTrue(dashboard.isLoaded(), "Dashboard açılmalıdır: " + email);
-        return dashboard;
+        return loginToDashboard(email, password);
     }
 
     private DashboardPage loginAsFree() {
@@ -222,26 +201,26 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
         settings.openAccountCenter();
 
         // TC-SET-004: yanlış cari şifrə
-        if (settings.attemptChangePassword("Wrong@123", "Test@5678", "Test@5678")) {
-            Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
-                    "TC-SET-004: Yanlış cari şifrə rədd edilməlidir");
-        }
+        Assert.assertTrue(settings.attemptChangePassword("Wrong@123", "Test@5678", "Test@5678"),
+                "TC-SET-004: Şifrə dəyişmə forması açılmalıdır");
+        Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
+                "TC-SET-004: Yanlış cari şifrə rədd edilməlidir");
 
         // TC-SET-005: təkrar şifrə uyğun deyil
         settings.open(Config.baseUrl());
         settings.openAccountCenter();
-        if (settings.attemptChangePassword(Config.freePassword(), "Test@5678", "Test@5679")) {
-            Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
-                    "TC-SET-005: Uyğunsuz təkrar şifrə rədd edilməlidir");
-        }
+        Assert.assertTrue(settings.attemptChangePassword(Config.freePassword(), "Test@5678", "Test@5679"),
+                "TC-SET-005: Şifrə dəyişmə forması açılmalıdır");
+        Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
+                "TC-SET-005: Uyğunsuz təkrar şifrə rədd edilməlidir");
 
         // TC-SET-006: zəif yeni şifrə
         settings.open(Config.baseUrl());
         settings.openAccountCenter();
-        if (settings.attemptChangePassword(Config.freePassword(), "12345678", "12345678")) {
-            Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
-                    "TC-SET-006: Zəif şifrə rədd edilməlidir");
-        }
+        Assert.assertTrue(settings.attemptChangePassword(Config.freePassword(), "12345678", "12345678"),
+                "TC-SET-006: Şifrə dəyişmə forması açılmalıdır");
+        Assert.assertTrue(settings.hasErrorNotice() || getDriver().getCurrentUrl().contains("/settings"),
+                "TC-SET-006: Zəif şifrə rədd edilməlidir");
 
         // Əvvəlki şifrənin işlədiyini təsdiqlə
         DashboardPage dash = new DashboardPage(getDriver());

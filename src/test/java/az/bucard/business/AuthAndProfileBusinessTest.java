@@ -32,25 +32,9 @@ public class AuthAndProfileBusinessTest extends BaseTest {
     }
 
     private DashboardPage performLogin() {
-        WebDriver driver = getDriver();
-        driver.get(Config.baseUrl() + "/dashboard");
-        DashboardPage dashboardPage = new DashboardPage(driver);
-        dashboardPage.waitForPreloaderToDisappear();
-        dashboardPage.dismissModalIfPresent();
-
-        if (driver.getCurrentUrl().contains("/dashboard") && dashboardPage.isLoaded()) {
-            return dashboardPage;
-        }
-
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(DynamicCredentialsHolder.getEffectiveUser(), DynamicCredentialsHolder.getEffectivePassword());
-
-        dashboardPage.waitForUrlContains("/dashboard");
-        dashboardPage.waitForPreloaderToDisappear();
-        dashboardPage.dismissModalIfPresent();
-        Assert.assertTrue(dashboardPage.isLoaded(), "Daxil olduqdan sonra Dashboard uğurla açılmalıdır");
-        return dashboardPage;
+        return loginOrReuseDashboardSession(
+                DynamicCredentialsHolder.getEffectiveUser(),
+                DynamicCredentialsHolder.getEffectivePassword());
     }
 
     @Test(description = "BIZ-P0-01: İstifadəçi autentifikasiyası (Login və Logout dövrü)", groups = {"business", "p0", "auth"})

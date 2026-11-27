@@ -233,6 +233,22 @@ KNOWN_STEPS = {
         "2. Səhifənin 200 OK statusu ilə yükləndiyini təsdiqlə",
         "3. HTML DOM və #root strukturunun qurulduğunu yoxla"
     ],
+    "SAYT-02": [
+        "1. Backend sağlamlıq endpointinə sorğu göndər",
+        "2. 200 OK statusu və valid JSON cavabını təsdiqlə"
+    ],
+    "API-01": [
+        "1. Backend sağlamlıq və ictimai tarif (/api/v1/plans) endpointlərini çağır",
+        "2. HTTP 200 və valid JSON strukturunu təsdiqlə"
+    ],
+    "API-02": [
+        "1. Public Pro profil adını əldə et",
+        "2. GET /api/v1/profile/{username}/ endpointinin 200 və düzgün username qaytardığını təsdiqlə"
+    ],
+    "API-03": [
+        "1. Pro/Free hesabı ilə Bearer token al",
+        "2. Profil, QR, Settings, Sözlüklər, Abunəlik, Bildiriş stats və PDF ixracı endpointlərini yoxla"
+    ],
     "NEQ-GİRİŞ-01": [
         "1. /login səhifəsini aç",
         "2. Mövcud olmayan e-poçt və yanlış şifrə daxil et",
@@ -357,6 +373,7 @@ def generate_gallery(report_dir):
     category_order = [
         "3 Saatlıq Yoxlama (Every 3H)",
         "24 Saatlıq Reqressiya (Every 24H)",
+        "API Kontrakt Yoxlaması",
         "İctimai Səhifələr və Naviqasiya",
         "Çoxdillilik (AZ / EN / RU)",
         "Giriş və Avtorizasiya",
@@ -405,8 +422,10 @@ def generate_gallery(report_dir):
         name_clean = name.strip()
 
         category = "Digər Testlər"
-        if "unit" in full_name.lower() or "ConfigTest" in full_name or "SanitizerTest" in full_name or "QrCodeDecoderTest" in full_name:
+        if "unit" in full_name.lower() or "ConfigTest" in full_name or "SanitizerTest" in full_name or "QrCodeDecoderTest" in full_name or "DisposableAccountRegistryTest" in full_name:
             category = "Vahid (Unit) Testlər"
+        elif "ApiContract" in full_name or name_clean.startswith("API-"):
+            category = "API Kontrakt Yoxlaması"
         elif "Every3Hours" in full_name:
             category = "3 Saatlıq Yoxlama (Every 3H)"
         elif "Every24Hours" in full_name:

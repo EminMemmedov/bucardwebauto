@@ -46,26 +46,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
     }
 
     private DashboardPage loginWithRetry(WebDriver driver, String email, String password) {
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(email, password);
-        DashboardPage dashboard = new DashboardPage(driver);
-        try {
-            new WebDriverWait(driver, Duration.ofSeconds(22))
-                    .until(ExpectedConditions.urlContains("/dashboard"));
-        } catch (Exception ignored) {}
-        if (!driver.getCurrentUrl().contains("/dashboard")) {
-            try {
-                Thread.sleep(3500);
-            } catch (InterruptedException ignored) {}
-            loginPage.open(Config.baseUrl());
-            loginPage.login(email, password);
-            try {
-                new WebDriverWait(driver, Duration.ofSeconds(22))
-                        .until(ExpectedConditions.urlContains("/dashboard"));
-            } catch (Exception ignored) {}
-        }
-        return dashboard;
+        return loginToDashboard(email, password, 3500L);
     }
 
     private void assertRegistrationRejected(WebDriver driver, String email, String password, String reason) {
@@ -317,31 +298,32 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         Assert.assertFalse(forgotPage.getOtpTimerText().isEmpty(), "TC-AUTH-020: Taymer / Yenidən göndər məlumatı görünməlidir");
         attachScreenshot("TC-AUTH-018 — OTP Daxiletmə Addımı");
 
-        String body = emailService.waitForLatestEmail(disposable, Duration.ofSeconds(30));
-        if (body != null) {
-            String otp = emailService.extractVerificationCode(body);
-            if (otp != null && otp.length() == 4) {
-                forgotPage.enterOtp(otp);
-                forgotPage.submitOtp();
-                RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
-                try {
-                    wait.until(ExpectedConditions.urlContains("/recover-password"));
-                } catch (Exception ignored) {}
-                if (recoverPage.isLoaded()) {
-                    String newPwd = "BucardReset2026!";
-                    recoverPage.setNewPasswordAndSubmit(newPwd);
-                    DisposableAccountRegistry.recordPassword(disposable.address(), newPwd);
-                    try {
-                        wait.until(ExpectedConditions.urlContains("/login"));
-                    } catch (Exception ignored) {}
-                    if (driver.getCurrentUrl().contains("/login")) {
-                        DashboardPage returnedDash = loginWithRetry(driver, disposable.address(), newPwd);
-                        Assert.assertTrue(returnedDash.isLoaded(),
-                                "TC-AUTH-018: Yeni şifrə ilə giriş işləməlidir");
-                    }
-                }
-            }
-        }
+        String body = emailService.waitForLatestEmail(disposable, Duration.ofSeconds(40));
+        Assert.assertNotNull(body, "TC-AUTH-018: OTP bərpa e-poçtu müvəqqəti poçt qutusuna gəlməlidir");
+        String otp = emailService.extractVerificationCode(body);
+        Assert.assertTrue(otp != null && otp.length() == 4,
+                "TC-AUTH-018: 4-rəqəmli OTP kodu məktubdan oxunmalıdır, alınan: " + otp);
+
+        forgotPage.enterOtp(otp);
+        forgotPage.submitOtp();
+        RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
+        try {
+            wait.until(ExpectedConditions.urlContains("/recover-password"));
+        } catch (Exception ignored) {}
+        Assert.assertTrue(recoverPage.isLoaded(), "TC-AUTH-018: OTP təsdiqindən sonra /recover-password səhifəsi açılmalıdır");
+
+        String newPwd = "BucardReset2026!";
+        recoverPage.setNewPasswordAndSubmit(newPwd);
+        DisposableAccountRegistry.recordPassword(disposable.address(), newPwd);
+        try {
+            wait.until(ExpectedConditions.urlContains("/login"));
+        } catch (Exception ignored) {}
+        Assert.assertTrue(driver.getCurrentUrl().contains("/login"),
+                "TC-AUTH-018: Şifrə yeniləndikdən sonra /login səhifəsinə yönləndirilməlidir");
+
+        DashboardPage returnedDash = loginWithRetry(driver, disposable.address(), newPwd);
+        Assert.assertTrue(returnedDash.isLoaded(),
+                "TC-AUTH-018: Yeni şifrə ilə giriş işləməlidir");
     }
 
     @Test(description = "TC-AUTH-019 & TC-AUTH-053: Şifrə bərpasında yanlış/natamam/hərf OTP rədd edilir", groups = {"every-3h", "auth-3h"})

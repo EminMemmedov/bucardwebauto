@@ -31,25 +31,9 @@ public class SubscriptionAndBonusBusinessTest extends BaseTest {
     }
 
     private DashboardPage performLogin() {
-        WebDriver driver = getDriver();
-        driver.get(Config.baseUrl() + "/dashboard");
-        DashboardPage page = new DashboardPage(driver);
-        page.waitForPreloaderToDisappear();
-        page.dismissModalIfPresent();
-
-        if (driver.getCurrentUrl().contains("/dashboard") && page.isLoaded()) {
-            return page;
-        }
-
-        LoginPage loginPage = new LoginPage(driver);
-        loginPage.open(Config.baseUrl());
-        loginPage.login(DynamicCredentialsHolder.getEffectiveUser(), DynamicCredentialsHolder.getEffectivePassword());
-
-        page.waitForUrlContains("/dashboard");
-        page.waitForPreloaderToDisappear();
-        page.dismissModalIfPresent();
-        Assert.assertTrue(page.isLoaded(), "Dashboard uğurla açılmalıdır");
-        return page;
+        return loginOrReuseDashboardSession(
+                DynamicCredentialsHolder.getEffectiveUser(),
+                DynamicCredentialsHolder.getEffectivePassword());
     }
 
     @Test(description = "BIZ-P1-03: Abunəlik və planlar (Free və Pro funksionallıq və limitləri)", groups = {"business", "p1", "subscription"})

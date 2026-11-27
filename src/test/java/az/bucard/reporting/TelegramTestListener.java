@@ -78,6 +78,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
 
     @Override
     public void onTestFailure(ITestResult result) {
+        if (result.wasRetried()) {
+            return;
+        }
         FAILED.incrementAndGet();
         double duration = (result.getEndMillis() - result.getStartMillis()) / 1000.0;
         String cls = result.getTestClass().getRealClass().getSimpleName();

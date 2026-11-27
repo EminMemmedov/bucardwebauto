@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: bucard-e2e-suite
+  cancel-in-progress: false
+
 jobs:
   every-24-hours:
     runs-on: ubuntu-latest
@@ -42,6 +46,14 @@ jobs:
           java-version: '17'
           cache: maven
 
+      - name: Restore Previous Run State (Regression Tracking)
+        uses: actions/cache/restore@v4
+        with:
+          path: target/last_run_state.properties
+          key: bucard-run-state-${{ github.workflow }}-${{ github.run_id }}
+          restore-keys: |
+            bucard-run-state-${{ github.workflow }}-
+
       - name: Run Every 24 Hours Daily Regression Suite
         env:
           BUCARD_BASE_URL: ${{ secrets.BUCARD_BASE_URL || 'https://bucard.az' }}
@@ -62,6 +74,14 @@ jobs:
           ALLURE_REPORT_URL: https://eminmemmedov.github.io/bucardwebauto/
           BUCARD_REPORT_SCHEDULE: "Every 24 Hours (Daily Regression)"
         run: mvn --batch-mode test -DsuiteXmlFile=src/test/resources/testng-24h.xml
+
+      - name: Save Run State (Regression Tracking)
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: target/last_run_state.properties
+          key: bucard-run-state-${{ github.workflow }}-${{ github.run_id }}
 
       - name: Verify or Send Fallback Telegram Notification
         if: always()
@@ -105,6 +125,9 @@ jobs:
       - name: Generate Allure Report and Visual Gallery
         if: always()
         run: |
+          mkdir -p target/allure-results
+          git fetch --depth=1 origin gh-pages 2>/dev/null || true
+          git archive origin/gh-pages history 2>/dev/null | tar -x -C target/allure-results 2>/dev/null || true
           mvn allure:report --batch-mode
           cp scripts/gallery.css scripts/gallery.js target/site/allure-maven-plugin/
           python3 scripts/generate_gallery.py target/site/allure-maven-plugin

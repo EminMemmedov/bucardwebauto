@@ -29,7 +29,7 @@ import java.time.Duration;
 @Feature("Şifrənin OTP ilə Tam Bərpası (E2E Password Recovery)")
 public class ForgotPasswordOtpEndToEndTest extends BaseTest {
 
-    private static final String NEW_TEST_PASSWORD = "BucardNewPassword2026!";
+    private static final String NEW_TEST_PASSWORD = "BucardReset2026!";
 
     @BeforeMethod(alwaysRun = true)
     public void ensureRegisteredDynamicAccount() {
@@ -65,56 +65,49 @@ public class ForgotPasswordOtpEndToEndTest extends BaseTest {
 
         // Poçt qutusundan OTP kodunun oxunması
         TempEmailService emailService = DynamicCredentialsHolder.getEmailService();
-        String emailBody = emailService != null ? emailService.waitForLatestEmail(account, Duration.ofSeconds(35)) : null;
+        String emailBody = emailService != null ? emailService.waitForLatestEmail(account, Duration.ofSeconds(40)) : null;
+        Assert.assertNotNull(emailBody, "OTP e-poçtu müvəqqəti poçt qutusuna gəlməlidir");
 
-        if (emailBody != null) {
-            String otpCode = emailService.extractVerificationCode(emailBody);
-            if (otpCode != null && otpCode.length() == 4) {
-                forgotPage.enterOtp(otpCode);
-                attachScreenshot("3. OTP Kodu Xanalara Daxil Edildi");
+        String otpCode = emailService.extractVerificationCode(emailBody);
+        Assert.assertTrue(otpCode != null && otpCode.length() == 4,
+                "4-rəqəmli OTP kodu məktubdan oxunmalıdır, alınan: " + otpCode);
 
-                Assert.assertTrue(forgotPage.isOtpSubmitEnabled(), "OTP kodu tam daxil edildikdə təsdiq düyməsi aktivləşməlidir");
-                forgotPage.submitOtp();
+        forgotPage.enterOtp(otpCode);
+        attachScreenshot("3. OTP Kodu Xanalara Daxil Edildi");
 
-                // Yeni şifrə təyini səhifəsinə yönləndirmə
-                RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
-                try {
-                    wait.until(ExpectedConditions.urlContains("/recover-password"));
-                } catch (Exception ignored) {}
+        Assert.assertTrue(forgotPage.isOtpSubmitEnabled(), "OTP kodu tam daxil edildikdə təsdiq düyməsi aktivləşməlidir");
+        forgotPage.submitOtp();
 
-                if (recoverPage.isLoaded()) {
-                    attachScreenshot("4. Yeni Şifrə Təyini Səhifəsi");
-                    recoverPage.setNewPasswordAndSubmit(NEW_TEST_PASSWORD);
-                    DisposableAccountRegistry.recordPassword(account.address(), NEW_TEST_PASSWORD);
-                    attachScreenshot("5. Yeni Şifrə Təsdiqləndi");
+        // Yeni şifrə təyini səhifəsinə yönləndirmə
+        RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
+        try {
+            wait.until(ExpectedConditions.urlContains("/recover-password"));
+        } catch (Exception ignored) {}
+        Assert.assertTrue(recoverPage.isLoaded(), "OTP təsdiqindən sonra /recover-password səhifəsi açılmalıdır");
 
-                    try {
-                        wait.until(ExpectedConditions.urlContains("/login"));
-                    } catch (Exception ignored) {}
+        attachScreenshot("4. Yeni Şifrə Təyini Səhifəsi");
+        recoverPage.setNewPasswordAndSubmit(NEW_TEST_PASSWORD);
+        DisposableAccountRegistry.recordPassword(account.address(), NEW_TEST_PASSWORD);
+        attachScreenshot("5. Yeni Şifrə Təsdiqləndi");
 
-                    // Yeni şifrə ilə təkrar giriş yoxlanışı
-                    if (driver.getCurrentUrl().contains("/login")) {
-                        LoginPage loginPage = new LoginPage(driver);
-                        loginPage.login(account.address(), NEW_TEST_PASSWORD);
+        try {
+            wait.until(ExpectedConditions.urlContains("/login"));
+        } catch (Exception ignored) {}
+        Assert.assertTrue(driver.getCurrentUrl().contains("/login"),
+                "Yeni şifrə təyinindən sonra /login səhifəsinə yönləndirilməlidir");
 
-                        DashboardPage dashboardPage = new DashboardPage(driver);
-                        dashboardPage.waitForUrlContains("/dashboard");
-                        dashboardPage.waitForPreloaderToDisappear();
-                        dashboardPage.dismissModalIfPresent();
+        // Yeni şifrə ilə təkrar giriş yoxlanışı
+        LoginPage loginPage = new LoginPage(driver);
+        loginPage.login(account.address(), NEW_TEST_PASSWORD);
 
-                        Assert.assertTrue(dashboardPage.isLoaded(), "Yeni təyin edilmiş şifrə ilə uğurlu giriş təsdiqlənməlidir");
-                        attachScreenshot("6. Yeni Şifrə ilə Girişdən Sonra Dashboard");
+        DashboardPage dashboardPage = new DashboardPage(driver);
+        dashboardPage.waitForUrlContains("/dashboard");
+        dashboardPage.waitForPreloaderToDisappear();
+        dashboardPage.dismissModalIfPresent();
 
-                        DynamicCredentialsHolder.updatePassword(NEW_TEST_PASSWORD);
-                    }
-                }
-            } else {
-                attachScreenshot("3. OTP Məktubu Gəldi Lakin Kod Tapılmadı");
-            }
-        } else {
-            // SMTP gecikməsi olduqda belə forma interfeysi, xanaların sayı və taymer təsdiqlənir
-            attachScreenshot("3. OTP Addımı Təsdiqləndi (SMTP Gözləmə)");
-            Assert.assertTrue(forgotPage.isOtpStepDisplayed(), "OTP xanaları və taymer addımı aktiv olmalıdır");
-        }
+        Assert.assertTrue(dashboardPage.isLoaded(), "Yeni təyin edilmiş şifrə ilə uğurlu giriş təsdiqlənməlidir");
+        attachScreenshot("6. Yeni Şifrə ilə Girişdən Sonra Dashboard");
+
+        DynamicCredentialsHolder.updatePassword(NEW_TEST_PASSWORD);
     }
 }
