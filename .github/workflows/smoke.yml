@@ -17,6 +17,25 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check Configured CI Secrets (Safe)
+        id: check_secrets
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALLURE_PAGES_TOKEN: ${{ secrets.ALLURE_PAGES_TOKEN }}
+          BUCARD_PRO_USER: ${{ secrets.BUCARD_PRO_USER }}
+          BUCARD_FREE_USER: ${{ secrets.BUCARD_FREE_USER }}
+        run: |
+          for v in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID ALLURE_PAGES_TOKEN BUCARD_PRO_USER BUCARD_FREE_USER; do
+            eval val="\${$v}"
+            if [ -n "$val" ]; then echo "$v=set"; else echo "$v=MISSING"; fi
+          done
+          if [ -n "$ALLURE_PAGES_TOKEN" ]; then
+            echo "has_allure_token=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_allure_token=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -115,5 +134,14 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: target/site/allure-maven-plugin/
+          publish_branch: gh-pages
+
+      - name: Deploy Allure Report to Public GitHub Pages (eminmemmedov/bucardwebauto)
+        if: always() && github.ref == 'refs/heads/main' && steps.check_secrets.outputs.has_allure_token == 'true'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.ALLURE_PAGES_TOKEN }}
+          external_repository: eminmemmedov/bucardwebauto
           publish_dir: target/site/allure-maven-plugin/
           publish_branch: gh-pages
