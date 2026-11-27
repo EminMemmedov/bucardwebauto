@@ -2,6 +2,7 @@
 <suite name="Bucard Web Automation — Every 24 Hours (Daily Regression)" verbose="1">
     <test name="Every 24 Hours — Daily Functional Regression">
         <classes>
+            <class name="az.bucard.api.ApiContractSmokeTest"/>
             <class name="az.bucard.schedule24h.Every24HoursRegressionSuiteTest"/>
         </classes>
     </test>

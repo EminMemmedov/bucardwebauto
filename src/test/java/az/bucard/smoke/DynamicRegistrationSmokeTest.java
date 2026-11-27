@@ -1,5 +1,6 @@
 package az.bucard.smoke;
 
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.auth.DynamicCredentialsHolder;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
@@ -54,6 +55,8 @@ public class DynamicRegistrationSmokeTest extends BaseTest {
         attachScreenshot("Qeydiyyat Formasının İlkin Vəziyyəti");
 
         DashboardPage dashboardPage = registerPage.registerNewUser(dynamicAccount.address(), DEFAULT_PASSWORD);
+        TempEmailService trackService = new GuerrillaMailClient();
+        DisposableAccountRegistry.track(dynamicAccount, trackService, DEFAULT_PASSWORD);
         dashboardPage.waitForPreloaderToDisappear();
         dashboardPage.dismissModalIfPresent();
 

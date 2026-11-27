@@ -5,6 +5,13 @@
             <class name="az.bucard.unit.ConfigTest"/>
             <class name="az.bucard.unit.SanitizerTest"/>
             <class name="az.bucard.unit.QrCodeDecoderTest"/>
+            <class name="az.bucard.unit.DisposableAccountRegistryTest"/>
+        </classes>
+    </test>
+
+    <test name="API Contract Smoke Checks">
+        <classes>
+            <class name="az.bucard.api.ApiContractSmokeTest"/>
         </classes>
     </test>
 

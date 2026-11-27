@@ -1,5 +1,6 @@
 package az.bucard.reporting;
 
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.config.Config;
 import az.bucard.utils.Sanitizer;
 import org.testng.IExecutionListener;
@@ -124,6 +125,7 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
 
     @Override
     public void onExecutionFinish() {
+        DisposableAccountRegistry.CleanupSummary cleanupSummary = DisposableAccountRegistry.cleanupAllRemaining();
         writeAllureEnvironment();
         saveCurrentRunState();
 
@@ -226,6 +228,15 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
             sb.append("\n📊 <a href=\"").append(escapeHtml(allureUrl))
                     .append("\"><b>👉 Canlı Allure hesabatı və Skrinşotlar Qalereyası</b></a>\n");
         }
+        if (cleanupSummary.totalTracked() > 0) {
+            sb.append("🧹 <b>Test hesablarının təmizlənməsi:</b> ")
+                    .append(cleanupSummary.deleted()).append("/").append(cleanupSummary.totalTracked()).append(" silindi");
+            if (cleanupSummary.skipped() > 0 || cleanupSummary.failed() > 0) {
+                sb.append(" (ötürüldü: ").append(cleanupSummary.skipped())
+                        .append(", xəta: ").append(cleanupSummary.failed()).append(")");
+            }
+            sb.append("\n");
+        }
 
         // Allure veb hesabatını Telegram bildirişindən ƏVVƏL generasiya et və GitHub Pages-ə göndər
         deployAllureReport();
@@ -247,6 +258,9 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
 
     public static String mapToBusinessFeature(String className, String methodName) {
         String combined = (className + " " + methodName).toLowerCase();
+        if (combined.contains("apicontract") || combined.contains("apihealth")) {
+            return "API Kontrakt Yoxlaması";
+        }
         if (combined.contains("auth") || combined.contains("login") || combined.contains("logout") || combined.contains("daxil")) {
             return "İstifadəçi autentifikasiyası";
         }

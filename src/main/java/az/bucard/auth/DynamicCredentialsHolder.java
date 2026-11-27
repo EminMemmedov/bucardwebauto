@@ -29,12 +29,16 @@ public final class DynamicCredentialsHolder {
 
     public static void setCredentials(String email, String password, EmailAccount emailAccount, TempEmailService emailService) {
         ACTIVE_ACCOUNT.set(new DynamicAccount(email, password, true, emailAccount, emailService));
+        if (emailAccount != null) {
+            DisposableAccountRegistry.track(emailAccount, emailService, password);
+        }
     }
 
     public static void updatePassword(String newPassword) {
         DynamicAccount curr = ACTIVE_ACCOUNT.get();
         if (curr != null) {
             ACTIVE_ACCOUNT.set(new DynamicAccount(curr.email(), newPassword, curr.registered(), curr.emailAccount(), curr.emailService()));
+            DisposableAccountRegistry.recordPassword(curr.email(), newPassword);
         }
     }
 

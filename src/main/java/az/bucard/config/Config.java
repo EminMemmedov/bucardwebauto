@@ -191,4 +191,8 @@ public final class Config {
     public static String reportScheduleName() {
         return getSetting("bucard.report.schedule", "BUCARD_REPORT_SCHEDULE", "Smoke / Manual");
     }
+
+    public static boolean cleanupDisposableAccounts() {
+        return Boolean.parseBoolean(getSetting("bucard.cleanup.disposable", "BUCARD_CLEANUP_DISPOSABLE", "true"));
+    }
 }

@@ -1,6 +1,7 @@
 package az.bucard.business;
 
 import az.bucard.api.BucardApiHelper;
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.auth.DynamicCredentialsHolder;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
@@ -194,6 +195,7 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
         EmailAccount account = emailService.createAccount();
         Assert.assertNotNull(account, "Yeni B istifadəçisi üçün müvəqqəti e-poçt yaradılmalıdır");
         Assert.assertTrue(account.isValid(), "B istifadəçisinin e-poçt ünvanı etibarlı olmalıdır");
+        DisposableAccountRegistry.track(account, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
         return account;
     }
 

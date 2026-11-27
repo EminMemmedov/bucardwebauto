@@ -42,7 +42,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALLURE_REPORT_URL: https://eminmemmedov.github.io/bucardwebauto/
           BUCARD_REPORT_SCHEDULE: "Every 3 Hours (High Priority)"
-        run: mvn --batch-mode test -Dsurefire.suiteXmlFiles=src/test/resources/testng-3h.xml
+        run: mvn --batch-mode test -DsuiteXmlFile=src/test/resources/testng-3h.xml
 
       - name: Verify or Send Fallback Telegram Notification
         if: always()

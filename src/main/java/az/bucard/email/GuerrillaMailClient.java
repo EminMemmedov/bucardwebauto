@@ -8,6 +8,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -44,34 +47,54 @@ public final class GuerrillaMailClient implements TempEmailService {
     }
 
     @Override
+    public Set<String> listMailIds(EmailAccount account) {
+        if (account == null || account.token() == null || account.token().isBlank()) {
+            return Collections.emptySet();
+        }
+        Set<String> ids = new LinkedHashSet<>();
+        try {
+            JsonNode list = fetchEmailList(account);
+            if (list.isArray()) {
+                for (JsonNode item : list) {
+                    if (isWelcomeEmail(item)) {
+                        continue;
+                    }
+                    String mailId = item.path("mail_id").asText("");
+                    if (!mailId.isBlank()) {
+                        ids.add(mailId);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return ids;
+    }
+
+    @Override
     public String waitForLatestEmail(EmailAccount account, Duration timeout) {
-        if (account.token() == null) {
+        return waitForNewEmail(account, Collections.emptySet(), timeout);
+    }
+
+    @Override
+    public String waitForNewEmail(EmailAccount account, Set<String> knownMailIds, Duration timeout) {
+        if (account == null || account.token() == null || account.token().isBlank()) {
             return null;
         }
+        Set<String> known = knownMailIds == null ? Collections.emptySet() : knownMailIds;
         long endMs = System.currentTimeMillis() + timeout.toMillis();
         while (System.currentTimeMillis() < endMs) {
             try {
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create(API_URL + "?f=check_email&seq=0&sid_token=" + account.token()))
-                        .header("User-Agent", "BucardAutomatedTest/1.0")
-                        .GET()
-                        .build();
-
-                HttpResponse<String> resp = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
-                JsonNode root = MAPPER.readTree(resp.body());
-                JsonNode list = root.path("list");
+                JsonNode list = fetchEmailList(account);
                 if (list.isArray() && !list.isEmpty()) {
                     for (JsonNode item : list) {
-                        String from = item.path("mail_from").asText("");
-                        String subject = item.path("mail_subject").asText("");
-                        int mailId = item.path("mail_id").asInt(0);
-
-                        // Skip default welcome email from Guerrilla Mail
-                        if (from.contains("guerrillamail.com") || subject.toLowerCase().contains("welcome to guerrilla") || mailId == 1) {
+                        if (isWelcomeEmail(item)) {
+                            continue;
+                        }
+                        String fetchId = item.path("mail_id").asText("");
+                        if (fetchId.isBlank() || known.contains(fetchId)) {
                             continue;
                         }
 
-                        String fetchId = item.path("mail_id").asText();
                         HttpRequest fetchReq = HttpRequest.newBuilder()
                                 .uri(URI.create(API_URL + "?f=fetch_email&email_id=" + fetchId + "&sid_token=" + account.token()))
                                 .header("User-Agent", "BucardAutomatedTest/1.0")
@@ -94,6 +117,25 @@ public final class GuerrillaMailClient implements TempEmailService {
             }
         }
         return null;
+    }
+
+    private JsonNode fetchEmailList(EmailAccount account) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(API_URL + "?f=check_email&seq=0&sid_token=" + account.token()))
+                .header("User-Agent", "BucardAutomatedTest/1.0")
+                .GET()
+                .build();
+        HttpResponse<String> resp = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+        return MAPPER.readTree(resp.body()).path("list");
+    }
+
+    private static boolean isWelcomeEmail(JsonNode item) {
+        String from = item.path("mail_from").asText("");
+        String subject = item.path("mail_subject").asText("");
+        int mailId = item.path("mail_id").asInt(0);
+        return from.contains("guerrillamail.com")
+                || subject.toLowerCase().contains("welcome to guerrilla")
+                || mailId == 1;
     }
 
     @Override

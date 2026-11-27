@@ -17,6 +17,7 @@
         <aspectj.version>1.9.22.1</aspectj.version>
         <bucard.baseUrl>https://bucard.az</bucard.baseUrl>
         <browser.headless>true</browser.headless>
+        <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
     </properties>
 
     <dependencies>
@@ -80,7 +81,7 @@
                 <version>3.5.2</version>
                 <configuration>
                     <suiteXmlFiles>
-                        <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
+                        <suiteXmlFile>${suiteXmlFile}</suiteXmlFile>
                     </suiteXmlFiles>
                     <systemPropertyVariables>
                         <bucard.baseUrl>${bucard.baseUrl}</bucard.baseUrl>

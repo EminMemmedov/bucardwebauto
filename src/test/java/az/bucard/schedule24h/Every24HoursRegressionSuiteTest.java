@@ -1,6 +1,7 @@
 package az.bucard.schedule24h;
 
 import az.bucard.api.BucardApiHelper;
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.auth.DynamicCredentialsHolder;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
@@ -93,7 +94,9 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
     @Test(description = "TC-BOX-024: Boş Persons ilə fərdi qutuda '+' kliklədikdə say 0 qalır", groups = {"every-24h"})
     public void tcBox024_emptyPersonsPlusShowsEmptyNoticeAndCountRemainsZero() {
         WebDriver driver = getDriver();
-        EmailAccount fresh = new GuerrillaMailClient().createAccount();
+        az.bucard.email.TempEmailService emailService = new GuerrillaMailClient();
+        EmailAccount fresh = emailService.createAccount();
+        DisposableAccountRegistry.track(fresh, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
         String customBoxName = "QA_EMPTY_" + (System.currentTimeMillis() % 10000);
         try {
             RegisterPage registerPage = new RegisterPage(driver);

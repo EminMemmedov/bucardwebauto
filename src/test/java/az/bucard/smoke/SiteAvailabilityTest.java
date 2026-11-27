@@ -1,5 +1,6 @@
 package az.bucard.smoke;
 
+import az.bucard.api.BucardApiHelper;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
 import io.qameta.allure.Description;
@@ -44,5 +45,15 @@ public class SiteAvailabilityTest extends BaseTest {
                 "Bucard SPA DOM-da '#root' konteyneri mövcud olmalıdır");
 
         attachScreenshot("Bucard əsas səhifəsinin ilkin görünüşü");
+    }
+
+    @Test(description = "SAYT-02: Bucard Backend /health/ API yoxlaması", groups = {"smoke", "public", "api"})
+    @Story("Backend Sağlamlıq Yoxlaması")
+    @Severity(SeverityLevel.BLOCKER)
+    @Description("GET /health/ sorğusu ilə PostgreSQL və backend xidmətinin aktivliyini təsdiqləyir.")
+    public void backendHealthCheckRespondsOk() {
+        BucardApiHelper.ApiResponse resp = BucardApiHelper.checkHealth();
+        Assert.assertTrue(resp.is2xx(),
+                "GET /health/ 200 OK qaytarmalıdır, alınan kod: " + resp.statusCode());
     }
 }

@@ -1,5 +1,6 @@
 package az.bucard.schedule3h;
 
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.auth.DynamicCredentialsHolder;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
@@ -40,6 +41,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         EmailAccount account = service.createAccount();
         Assert.assertNotNull(account, "Müvəqqəti test e-poçtu yaradılmalıdır");
         Assert.assertTrue(account.isValid(), "Müvəqqəti e-poçt ünvanı etibarlı olmalıdır");
+        DisposableAccountRegistry.track(account, service, DynamicCredentialsHolder.DEFAULT_PASSWORD);
         return account;
     }
 
@@ -126,6 +128,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
     public void tcAuth003_exactEightCharPasswordAccepted() {
         WebDriver driver = getDriver();
         EmailAccount fresh = createDisposableEmail();
+        DisposableAccountRegistry.recordPassword(fresh.address(), "Ab1!abcd");
         RegisterPage registerPage = new RegisterPage(driver);
         registerPage.open(Config.baseUrl());
         DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), "Ab1!abcd");
@@ -292,6 +295,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         WebDriver driver = getDriver();
         TempEmailService emailService = new GuerrillaMailClient();
         EmailAccount disposable = emailService.createAccount();
+        DisposableAccountRegistry.track(disposable, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
 
         // Müvəqqəti hesab yaradılır ki, paylaşılan Free/Pro hesab şifrəsi heç vaxt dəyişməsin
         RegisterPage registerPage = new RegisterPage(driver);
@@ -326,6 +330,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
                 if (recoverPage.isLoaded()) {
                     String newPwd = "BucardReset2026!";
                     recoverPage.setNewPasswordAndSubmit(newPwd);
+                    DisposableAccountRegistry.recordPassword(disposable.address(), newPwd);
                     try {
                         wait.until(ExpectedConditions.urlContains("/login"));
                     } catch (Exception ignored) {}
@@ -344,6 +349,7 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         WebDriver driver = getDriver();
         TempEmailService emailService = new GuerrillaMailClient();
         EmailAccount disposable = emailService.createAccount();
+        DisposableAccountRegistry.track(disposable, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
 
         RegisterPage registerPage = new RegisterPage(driver);
         registerPage.open(Config.baseUrl());

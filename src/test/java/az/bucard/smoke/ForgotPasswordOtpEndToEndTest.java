@@ -1,5 +1,6 @@
 package az.bucard.smoke;
 
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.auth.DynamicCredentialsHolder;
 import az.bucard.base.BaseTest;
 import az.bucard.config.Config;
@@ -84,6 +85,7 @@ public class ForgotPasswordOtpEndToEndTest extends BaseTest {
                 if (recoverPage.isLoaded()) {
                     attachScreenshot("4. Yeni Şifrə Təyini Səhifəsi");
                     recoverPage.setNewPasswordAndSubmit(NEW_TEST_PASSWORD);
+                    DisposableAccountRegistry.recordPassword(account.address(), NEW_TEST_PASSWORD);
                     attachScreenshot("5. Yeni Şifrə Təsdiqləndi");
 
                     try {

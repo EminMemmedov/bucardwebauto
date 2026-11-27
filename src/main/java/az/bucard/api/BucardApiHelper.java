@@ -1,6 +1,10 @@
 package az.bucard.api;
 
+import az.bucard.auth.DisposableAccountRegistry;
 import az.bucard.config.Config;
+import az.bucard.email.EmailAccount;
+import az.bucard.email.TempEmailService;
+import az.bucard.utils.Sanitizer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -11,10 +15,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Lightweight REST API helper for deterministic test fixture discovery and post-test cleanup.
+ * Lightweight REST API helper for deterministic test fixture discovery, API contract checks, and post-test cleanup.
  */
 public final class BucardApiHelper {
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -27,6 +34,20 @@ public final class BucardApiHelper {
     public record ProfileTarget(String id, String username, String fullName, boolean isPrivate) {}
 
     public record BoxVerificationResult(boolean savedInBox, boolean replacedWithUserB, int profilesCount) {}
+
+    public record ApiResponse(int statusCode, String body, JsonNode json) {
+        public boolean is2xx() {
+            return statusCode >= 200 && statusCode < 300;
+        }
+    }
+
+    public enum DeleteAccountStatus {
+        DELETED,
+        ALREADY_GONE,
+        SKIPPED_UNSAFE,
+        SKIPPED_NO_INBOX,
+        FAILED
+    }
 
     private BucardApiHelper() {}
 
@@ -111,7 +132,7 @@ public final class BucardApiHelper {
                     .header("User-Agent", "Mozilla/5.0")
                     .GET()
                     .build();
-            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = sendWith429Backoff(req);
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
                 JsonNode root = MAPPER.readTree(resp.body());
                 String id = root.path("id").asText("");
@@ -341,6 +362,298 @@ public final class BucardApiHelper {
             }
         } catch (Exception ignored) {
         }
+    }
+
+    public static void evictToken(String email) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        String prefix = email.trim().toLowerCase(Locale.ROOT) + ":";
+        TOKEN_CACHE.keySet().removeIf(k -> k.startsWith(prefix));
+    }
+
+    private static String loginFreshToken(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return null;
+        }
+        try {
+            String body = MAPPER.writeValueAsString(Map.of("email", email.trim(), "password", password));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(apiBase() + "/api/v2/user/login/"))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("Content-Type", "application/json")
+                    .header("User-Agent", "Mozilla/5.0")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                JsonNode access = MAPPER.readTree(resp.body()).get("access");
+                if (access != null && !access.asText().isBlank()) {
+                    return access.asText();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * Permanently deletes a tracked disposable test account via OTP verification and `/api/v1/user/delete/`.
+     */
+    public static DeleteAccountStatus deleteDisposableAccount(
+            String email,
+            List<String> candidatePasswords,
+            EmailAccount emailAccount,
+            TempEmailService emailService
+    ) {
+        if (!DisposableAccountRegistry.isSafeDisposableEmail(email)) {
+            System.err.println("⚠️ Təhlükəsizlik bloku: birdəfəlik olmayan hesabın silinməsi rədd edildi (" + email + ")");
+            return DeleteAccountStatus.SKIPPED_UNSAFE;
+        }
+        if (emailAccount == null || emailAccount.token() == null || emailAccount.token().isBlank() || emailService == null) {
+            System.out.println("ℹ️ Müvəqqəti poçt tokeni olmadığı üçün hesab təmizlənməsi ötürüldü: " + email);
+            return DeleteAccountStatus.SKIPPED_NO_INBOX;
+        }
+
+        evictToken(email);
+        String token = null;
+        if (candidatePasswords != null) {
+            for (String pwd : candidatePasswords) {
+                if (pwd != null && !pwd.isBlank()) {
+                    token = loginFreshToken(email, pwd);
+                    if (token != null) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (token == null) {
+            System.out.println("ℹ️ Hesab tapılmadı və ya artıq silinib (login uğursuz): " + email);
+            return DeleteAccountStatus.ALREADY_GONE;
+        }
+
+        try {
+            Set<String> knownMailIds = emailService.listMailIds(emailAccount);
+
+            ApiResponse sendOtpResp = postJson("/api/v1/user/send-delete-account-otp/", token, Map.of("email", email.trim()));
+            if (!sendOtpResp.is2xx()) {
+                System.err.println("⚠️ Delete OTP sorğusu uğursuz oldu (" + email + "): HTTP "
+                        + sendOtpResp.statusCode() + " body=" + Sanitizer.sanitizeErrorMessage(sendOtpResp.body()));
+                return DeleteAccountStatus.FAILED;
+            }
+
+            String mailBody = emailService.waitForNewEmail(emailAccount, knownMailIds, Duration.ofSeconds(35));
+            String otp = mailBody != null ? emailService.extractVerificationCode(mailBody) : null;
+            if (otp == null || otp.length() != 4) {
+                System.err.println("⚠️ Hesab silmə OTP kodu poçtdan oxunmadı (" + email + ")");
+                return DeleteAccountStatus.FAILED;
+            }
+
+            ApiResponse delResp = sendDeleteWithJson(
+                    "/api/v1/user/delete/",
+                    token,
+                    Map.of("otp", otp, "delete_reason", "other")
+            );
+
+            if (delResp.is2xx() || delResp.statusCode() == 204) {
+                evictToken(email);
+                boolean loginBlocked = true;
+                for (String pwd : candidatePasswords) {
+                    if (pwd != null && !pwd.isBlank() && loginFreshToken(email, pwd) != null) {
+                        loginBlocked = false;
+                        break;
+                    }
+                }
+                System.out.println("🗑️ Müvəqqəti test hesabı daimi silindi: " + email
+                        + (loginBlocked ? " (təkrar giriş bloklandı ✓)" : " (xəbərdarlıq: giriş hələ də açıqdır)"));
+                return loginBlocked ? DeleteAccountStatus.DELETED : DeleteAccountStatus.FAILED;
+            }
+
+            System.err.println("⚠️ DELETE /api/v1/user/delete/ uğursuz (" + email + "): HTTP "
+                    + delResp.statusCode() + " body=" + Sanitizer.sanitizeErrorMessage(delResp.body()));
+            return DeleteAccountStatus.FAILED;
+        } catch (Exception e) {
+            System.err.println("⚠️ Hesab silinərkən xəta (" + email + "): " + Sanitizer.sanitizeErrorMessage(e.getMessage()));
+            return DeleteAccountStatus.FAILED;
+        }
+    }
+
+    public static ApiResponse checkHealth() {
+        ApiResponse health = getRaw("/health/", null);
+        if (health.is2xx()) {
+            return health;
+        }
+        return getRaw("/api/v1/plans", null);
+    }
+
+    public static ApiResponse checkFirebaseHealth(String token) {
+        return getRaw("/api/v1/firebase/health/", token);
+    }
+
+    public static ApiResponse fetchShareInfo(String token) {
+        ApiResponse ownProfile = getRaw("/api/v1/user/profile/", token);
+        if (ownProfile.is2xx()) {
+            return ownProfile;
+        }
+        return getRaw("/api/v1/profile/share/", token);
+    }
+
+    public static ApiResponse fetchSharedUser(String username) {
+        String encoded = URLEncoder.encode(username == null ? "" : username.trim(), StandardCharsets.UTF_8);
+        return getRaw("/api/v1/shared-user/" + encoded + "/", null);
+    }
+
+    public static ApiResponse fetchSubscription(String token) {
+        return getRaw("/api/v1/me/subscription/", token);
+    }
+
+    public static ApiResponse fetchPricingPlans() {
+        return getRaw("/api/v1/plans", null);
+    }
+
+    public static ApiResponse fetchBonusBalance(String token) {
+        return getRaw("/api/v1/bonus/balance/", token);
+    }
+
+    public static ApiResponse fetchBonusTransactions(String token) {
+        return getRaw("/api/v1/bonus/transactions/", token);
+    }
+
+    public static ApiResponse fetchBonusRules(String token) {
+        return getRaw("/api/v1/bonus/rules-detail/", token);
+    }
+
+    public static ApiResponse fetchAuthenticatedEndpoint(String path, String token) {
+        return getRaw(path, token);
+    }
+
+    public static ApiResponse fetchNotificationStats(String token) {
+        return getRaw("/api/v1/notifications/stats/", token);
+    }
+
+    public static ApiResponse fetchProfileInclusionStatus(String token, String profileId) {
+        String encoded = URLEncoder.encode(profileId == null ? "" : profileId.trim(), StandardCharsets.UTF_8);
+        return getRaw("/api/v1/boxes/profile_inclusion_status?profile_id=" + encoded, token);
+    }
+
+    public static ApiResponse registerUserViaApi(String email, String password, String fullName) {
+        String safeName = (fullName == null || fullName.isBlank()) ? "Bucard QA" : fullName.trim();
+        return postJson("/api/v3/user/register/", null, Map.of(
+                "email", email == null ? "" : email.trim(),
+                "password", password == null ? "" : password,
+                "full_name", safeName
+        ));
+    }
+
+    public static ApiResponse registerDisposableUserViaApi(EmailAccount account, TempEmailService emailService, String password, String fullName) {
+        ApiResponse resp = registerUserViaApi(account != null ? account.address() : null, password, fullName);
+        if (resp.is2xx() && account != null) {
+            DisposableAccountRegistry.track(account, emailService, password);
+        }
+        return resp;
+    }
+
+    public static HttpResponse<byte[]> downloadProfilePdf(String token) {
+        try {
+            HttpRequest.Builder b = HttpRequest.newBuilder()
+                    .uri(URI.create(apiBase() + "/api/v1/user/profile/pdf/"))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("User-Agent", "Mozilla/5.0")
+                    .GET();
+            if (token != null && !token.isBlank()) {
+                b.header("Authorization", "Bearer " + token);
+            }
+            return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static ApiResponse fetchPublicEndpoint(String path) {
+        return getRaw(path, null);
+    }
+
+    private static ApiResponse getRaw(String path, String bearerToken) {
+        try {
+            String normalizedPath = path.startsWith("/") ? path : "/" + path;
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(apiBase() + normalizedPath))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("User-Agent", "Mozilla/5.0")
+                    .GET();
+            if (bearerToken != null && !bearerToken.isBlank()) {
+                builder.header("Authorization", "Bearer " + bearerToken);
+            }
+            HttpResponse<String> resp = sendWith429Backoff(builder.build());
+            return parseApiResponse(resp);
+        } catch (Exception e) {
+            return new ApiResponse(0, e.getMessage(), null);
+        }
+    }
+
+    private static ApiResponse postJson(String path, String bearerToken, Map<String, Object> payload) {
+        try {
+            String normalizedPath = path.startsWith("/") ? path : "/" + path;
+            String body = MAPPER.writeValueAsString(payload);
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(apiBase() + normalizedPath))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("Content-Type", "application/json")
+                    .header("User-Agent", "Mozilla/5.0")
+                    .POST(HttpRequest.BodyPublishers.ofString(body));
+            if (bearerToken != null && !bearerToken.isBlank()) {
+                builder.header("Authorization", "Bearer " + bearerToken);
+            }
+            HttpResponse<String> resp = sendWith429Backoff(builder.build());
+            return parseApiResponse(resp);
+        } catch (Exception e) {
+            return new ApiResponse(0, e.getMessage(), null);
+        }
+    }
+
+    private static ApiResponse sendDeleteWithJson(String path, String bearerToken, Map<String, Object> payload) {
+        try {
+            String normalizedPath = path.startsWith("/") ? path : "/" + path;
+            String body = MAPPER.writeValueAsString(payload);
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(apiBase() + normalizedPath))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("Content-Type", "application/json")
+                    .header("User-Agent", "Mozilla/5.0")
+                    .method("DELETE", HttpRequest.BodyPublishers.ofString(body));
+            if (bearerToken != null && !bearerToken.isBlank()) {
+                builder.header("Authorization", "Bearer " + bearerToken);
+            }
+            HttpResponse<String> resp = sendWith429Backoff(builder.build());
+            return parseApiResponse(resp);
+        } catch (Exception e) {
+            return new ApiResponse(0, e.getMessage(), null);
+        }
+    }
+
+    private static HttpResponse<String> sendWith429Backoff(HttpRequest request) throws Exception {
+        HttpResponse<String> resp = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        for (int attempt = 1; attempt <= 3 && resp.statusCode() == 429; attempt++) {
+            long waitMs = Math.min(12000L, attempt * 4000L);
+            String retryAfter = resp.headers().firstValue("Retry-After").orElse(null);
+            if (retryAfter != null && retryAfter.matches("\\d+")) {
+                waitMs = Math.min(20000L, Long.parseLong(retryAfter) * 1000L + 500L);
+            }
+            Thread.sleep(waitMs);
+            resp = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        }
+        return resp;
+    }
+
+    private static ApiResponse parseApiResponse(HttpResponse<String> resp) {
+        JsonNode json = null;
+        if (resp.body() != null && !resp.body().isBlank()) {
+            try {
+                json = MAPPER.readTree(resp.body());
+            } catch (Exception ignored) {
+            }
+        }
+        return new ApiResponse(resp.statusCode(), resp.body(), json);
     }
 
     private static String apiBase() {
