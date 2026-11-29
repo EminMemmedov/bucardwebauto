@@ -67,28 +67,31 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
     public void e2e001_firstSessionRegisterProfileBoxesLogoutAndReturn() {
         WebDriver driver = getDriver();
         EmailAccount fresh = createDisposableEmail();
+        try {
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(dashboard.isLoaded(), "E2E-001: Qeydiyyatdan sonra Dashboard açılmalıdır");
 
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(dashboard.isLoaded(), "E2E-001: Qeydiyyatdan sonra Dashboard açılmalıdır");
+            BoxManagementPage boxes = dashboard.openBoxManagement();
+            Assert.assertTrue(boxes.hasPersonalAndCompaniesBoxes(),
+                    "E2E-001: Yeni hesabda Personal və Companies sabit qutuları mövcud olmalıdır");
 
-        BoxManagementPage boxes = dashboard.openBoxManagement();
-        Assert.assertTrue(boxes.hasPersonalAndCompaniesBoxes(),
-                "E2E-001: Yeni hesabda Personal və Companies sabit qutuları mövcud olmalıdır");
+            ProfilePage profile = dashboard.openProfile();
+            Assert.assertTrue(profile.isLoaded(), "E2E-001: Free profil səhifəsi açılmalıdır");
+            attachScreenshot("E2E-001 — Yeni Free Profil");
 
-        ProfilePage profile = dashboard.openProfile();
-        Assert.assertTrue(profile.isLoaded(), "E2E-001: Free profil səhifəsi açılmalıdır");
-        attachScreenshot("E2E-001 — Yeni Free Profil");
+            LoginPage loginPage = dashboard.logout();
+            Assert.assertTrue(loginPage.isLoaded(), "E2E-001: Çıxışdan sonra Login səhifəsi açılmalıdır");
 
-        LoginPage loginPage = dashboard.logout();
-        Assert.assertTrue(loginPage.isLoaded(), "E2E-001: Çıxışdan sonra Login səhifəsi açılmalıdır");
-
-        DashboardPage returnedDashboard = loginWithRetry(driver, fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(returnedDashboard.isLoaded(), "E2E-001: Yenidən girişdə Dashboard açılmalıdır");
-        Assert.assertTrue(returnedDashboard.openBoxManagement().hasPersonalAndCompaniesBoxes(),
-                "E2E-001: Yenidən girişdə sabit qutular qalmalıdır");
-        attachScreenshot("E2E-001 — Yenidən Giriş Sonrası Qutular");
+            DashboardPage returnedDashboard = loginWithRetry(driver, fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(returnedDashboard.isLoaded(), "E2E-001: Yenidən girişdə Dashboard açılmalıdır");
+            Assert.assertTrue(returnedDashboard.openBoxManagement().hasPersonalAndCompaniesBoxes(),
+                    "E2E-001: Yenidən girişdə sabit qutular qalmalıdır");
+            attachScreenshot("E2E-001 — Yenidən Giriş Sonrası Qutular");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(fresh.address(), driver);
+        }
     }
 
     @Test(description = "TC-AUTH-001: Email və şifrə ilə OTP-siz uğurlu qeydiyyat", groups = {"every-3h", "auth-3h"})
@@ -96,12 +99,16 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
     public void tcAuth001_emailPasswordRegistrationSucceedsWithoutOtp() {
         WebDriver driver = getDriver();
         EmailAccount fresh = createDisposableEmail();
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(driver.getCurrentUrl().contains("/dashboard") && dashboard.isLoaded(),
-                "TC-AUTH-001: Hesab OTP tələb olunmadan dərhal yaradılıb /dashboard açmalıdır");
-        attachScreenshot("TC-AUTH-001 — Uğurlu Qeydiyyat");
+        try {
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(driver.getCurrentUrl().contains("/dashboard") && dashboard.isLoaded(),
+                    "TC-AUTH-001: Hesab OTP tələb olunmadan dərhal yaradılıb /dashboard açmalıdır");
+            attachScreenshot("TC-AUTH-001 — Uğurlu Qeydiyyat");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(fresh.address(), driver);
+        }
     }
 
     @Test(description = "TC-AUTH-003: Şifrə sərhədi — tam 8 simvol (Ab1!abcd) qəbul edilir", groups = {"every-3h", "auth-3h"})
@@ -110,11 +117,15 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         WebDriver driver = getDriver();
         EmailAccount fresh = createDisposableEmail();
         DisposableAccountRegistry.recordPassword(fresh.address(), "Ab1!abcd");
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), "Ab1!abcd");
-        Assert.assertTrue(driver.getCurrentUrl().contains("/dashboard") && dashboard.isLoaded(),
-                "TC-AUTH-003: Tam 8 simvollu qaydaya uyğun şifrə (Ab1!abcd) qəbul edilməlidir");
+        try {
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), "Ab1!abcd");
+            Assert.assertTrue(driver.getCurrentUrl().contains("/dashboard") && dashboard.isLoaded(),
+                    "TC-AUTH-003: Tam 8 simvollu qaydaya uyğun şifrə (Ab1!abcd) qəbul edilməlidir");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(fresh.address(), driver);
+        }
     }
 
     @Test(description = "TC-AUTH-004: Şifrə 7 simvol (Ab1!abc) rədd edilir", groups = {"every-3h", "auth-3h"})
@@ -174,18 +185,22 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
     public void tcAuth012_unverifiedUserCanAccessCoreFeatures() {
         WebDriver driver = getDriver();
         EmailAccount fresh = createDisposableEmail();
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(dashboard.isLoaded(), "TC-AUTH-012: Home page açılmalıdır");
+        try {
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dashboard = registerPage.registerNewUser(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(dashboard.isLoaded(), "TC-AUTH-012: Home page açılmalıdır");
 
-        DashboardPage.ShareProfileInfo shareInfo = dashboard.openShareModalAndExtractInfo();
-        Assert.assertTrue(shareInfo.modalOpened() || !shareInfo.shareLink().isBlank(),
-                "TC-AUTH-012: Share ekranı email OTP olmadan açılmalıdır");
+            DashboardPage.ShareProfileInfo shareInfo = dashboard.openShareModalAndExtractInfo();
+            Assert.assertTrue(shareInfo.modalOpened() || !shareInfo.shareLink().isBlank(),
+                    "TC-AUTH-012: Share ekranı email OTP olmadan açılmalıdır");
 
-        SearchPage searchPage = dashboard.openSearch();
-        Assert.assertTrue(searchPage.isLoaded(), "TC-AUTH-012: Search ekranı email OTP olmadan açılmalıdır");
-        attachScreenshot("TC-AUTH-012 — Təsdiqsiz İstifadəçidə Search");
+            SearchPage searchPage = dashboard.openSearch();
+            Assert.assertTrue(searchPage.isLoaded(), "TC-AUTH-012: Search ekranı email OTP olmadan açılmalıdır");
+            attachScreenshot("TC-AUTH-012 — Təsdiqsiz İstifadəçidə Search");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(fresh.address(), driver);
+        }
     }
 
     @Test(description = "TC-AUTH-013: Mövcud hesabla düzgün email və şifrə ilə giriş", groups = {"every-3h", "auth-3h"})
@@ -278,52 +293,56 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         EmailAccount disposable = emailService.createAccount();
         DisposableAccountRegistry.track(disposable, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
 
-        // Müvəqqəti hesab yaradılır ki, paylaşılan Free/Pro hesab şifrəsi heç vaxt dəyişməsin
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dash = registerPage.registerNewUser(disposable.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(dash.isLoaded(), "Bərpa testi üçün müvəqqəti hesab yaradılmalıdır");
-        dash.logout();
-
-        ForgotPasswordPage forgotPage = new ForgotPasswordPage(driver);
-        forgotPage.openEmailRecovery(Config.baseUrl());
-        Assert.assertTrue(forgotPage.isLoaded(), "TC-AUTH-018: Forgot password səhifəsi açılmalıdır");
-        forgotPage.typeEmail(disposable.address());
-        forgotPage.clickSubmit();
-
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        wait.until(d -> forgotPage.isOtpStepDisplayed());
-        Assert.assertTrue(forgotPage.isOtpStepDisplayed(), "TC-AUTH-018: OTP addımı açılmalıdır");
-        Assert.assertEquals(forgotPage.getOtpInputCount(), 4, "TC-AUTH-048: OTP forması 4 xana göstərməlidir");
-        Assert.assertFalse(forgotPage.getOtpTimerText().isEmpty(), "TC-AUTH-020: Taymer / Yenidən göndər məlumatı görünməlidir");
-        attachScreenshot("TC-AUTH-018 — OTP Daxiletmə Addımı");
-
-        String body = emailService.waitForLatestEmail(disposable, Duration.ofSeconds(40));
-        Assert.assertNotNull(body, "TC-AUTH-018: OTP bərpa e-poçtu müvəqqəti poçt qutusuna gəlməlidir");
-        String otp = emailService.extractVerificationCode(body);
-        Assert.assertTrue(otp != null && otp.length() == 4,
-                "TC-AUTH-018: 4-rəqəmli OTP kodu məktubdan oxunmalıdır, alınan: " + otp);
-
-        forgotPage.enterOtp(otp);
-        forgotPage.submitOtp();
-        RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
         try {
-            wait.until(ExpectedConditions.urlContains("/recover-password"));
-        } catch (Exception ignored) {}
-        Assert.assertTrue(recoverPage.isLoaded(), "TC-AUTH-018: OTP təsdiqindən sonra /recover-password səhifəsi açılmalıdır");
+            // Müvəqqəti hesab yaradılır ki, paylaşılan Free/Pro hesab şifrəsi heç vaxt dəyişməsin
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dash = registerPage.registerNewUser(disposable.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(dash.isLoaded(), "Bərpa testi üçün müvəqqəti hesab yaradılmalıdır");
+            dash.logout();
 
-        String newPwd = "BucardReset2026!";
-        recoverPage.setNewPasswordAndSubmit(newPwd);
-        DisposableAccountRegistry.recordPassword(disposable.address(), newPwd);
-        try {
-            wait.until(ExpectedConditions.urlContains("/login"));
-        } catch (Exception ignored) {}
-        Assert.assertTrue(driver.getCurrentUrl().contains("/login"),
-                "TC-AUTH-018: Şifrə yeniləndikdən sonra /login səhifəsinə yönləndirilməlidir");
+            ForgotPasswordPage forgotPage = new ForgotPasswordPage(driver);
+            forgotPage.openEmailRecovery(Config.baseUrl());
+            Assert.assertTrue(forgotPage.isLoaded(), "TC-AUTH-018: Forgot password səhifəsi açılmalıdır");
+            forgotPage.typeEmail(disposable.address());
+            forgotPage.clickSubmit();
 
-        DashboardPage returnedDash = loginWithRetry(driver, disposable.address(), newPwd);
-        Assert.assertTrue(returnedDash.isLoaded(),
-                "TC-AUTH-018: Yeni şifrə ilə giriş işləməlidir");
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            wait.until(d -> forgotPage.isOtpStepDisplayed());
+            Assert.assertTrue(forgotPage.isOtpStepDisplayed(), "TC-AUTH-018: OTP addımı açılmalıdır");
+            Assert.assertEquals(forgotPage.getOtpInputCount(), 4, "TC-AUTH-048: OTP forması 4 xana göstərməlidir");
+            Assert.assertFalse(forgotPage.getOtpTimerText().isEmpty(), "TC-AUTH-020: Taymer / Yenidən göndər məlumatı görünməlidir");
+            attachScreenshot("TC-AUTH-018 — OTP Daxiletmə Addımı");
+
+            String body = emailService.waitForLatestEmail(disposable, Duration.ofSeconds(40));
+            Assert.assertNotNull(body, "TC-AUTH-018: OTP bərpa e-poçtu müvəqqəti poçt qutusuna gəlməlidir");
+            String otp = emailService.extractVerificationCode(body);
+            Assert.assertTrue(otp != null && otp.length() == 4,
+                    "TC-AUTH-018: 4-rəqəmli OTP kodu məktubdan oxunmalıdır, alınan: " + otp);
+
+            forgotPage.enterOtp(otp);
+            forgotPage.submitOtp();
+            RecoverPasswordPage recoverPage = new RecoverPasswordPage(driver);
+            try {
+                wait.until(ExpectedConditions.urlContains("/recover-password"));
+            } catch (Exception ignored) {}
+            Assert.assertTrue(recoverPage.isLoaded(), "TC-AUTH-018: OTP təsdiqindən sonra /recover-password səhifəsi açılmalıdır");
+
+            String newPwd = "BucardReset2026!";
+            recoverPage.setNewPasswordAndSubmit(newPwd);
+            DisposableAccountRegistry.recordPassword(disposable.address(), newPwd);
+            try {
+                wait.until(ExpectedConditions.urlContains("/login"));
+            } catch (Exception ignored) {}
+            Assert.assertTrue(driver.getCurrentUrl().contains("/login"),
+                    "TC-AUTH-018: Şifrə yeniləndikdən sonra /login səhifəsinə yönləndirilməlidir");
+
+            DashboardPage returnedDash = loginWithRetry(driver, disposable.address(), newPwd);
+            Assert.assertTrue(returnedDash.isLoaded(),
+                    "TC-AUTH-018: Yeni şifrə ilə giriş işləməlidir");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(disposable.address(), driver);
+        }
     }
 
     @Test(description = "TC-AUTH-019 & TC-AUTH-053: Şifrə bərpasında yanlış/natamam/hərf OTP rədd edilir", groups = {"every-3h", "auth-3h"})
@@ -333,35 +352,40 @@ public class Every3HoursAuthSuiteTest extends BaseTest {
         EmailAccount disposable = emailService.createAccount();
         DisposableAccountRegistry.track(disposable, emailService, DynamicCredentialsHolder.DEFAULT_PASSWORD);
 
-        RegisterPage registerPage = new RegisterPage(driver);
-        registerPage.open(Config.baseUrl());
-        DashboardPage dash = registerPage.registerNewUser(disposable.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
-        Assert.assertTrue(dash.isLoaded());
-        dash.logout();
+        try {
+            RegisterPage registerPage = new RegisterPage(driver);
+            registerPage.open(Config.baseUrl());
+            DashboardPage dash = registerPage.registerNewUser(disposable.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            Assert.assertTrue(dash.isLoaded());
+            DisposableAccountRegistry.captureTokenFromDriver(disposable.address(), driver);
+            dash.logout();
 
-        ForgotPasswordPage forgotPage = new ForgotPasswordPage(driver);
-        forgotPage.openEmailRecovery(Config.baseUrl());
-        forgotPage.typeEmail(disposable.address());
-        forgotPage.clickSubmit();
+            ForgotPasswordPage forgotPage = new ForgotPasswordPage(driver);
+            forgotPage.openEmailRecovery(Config.baseUrl());
+            forgotPage.typeEmail(disposable.address());
+            forgotPage.clickSubmit();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        wait.until(d -> forgotPage.isOtpStepDisplayed());
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            wait.until(d -> forgotPage.isOtpStepDisplayed());
 
-        // TC-AUTH-053: Natamam / hərf girişi
-        forgotPage.enterOtp("12");
-        Assert.assertFalse(forgotPage.isOtpSubmitEnabled(), "TC-AUTH-053: Natamam OTP ilə təsdiq aktiv olmamalıdır");
-        forgotPage.clearOtp();
+            // TC-AUTH-053: Natamam / hərf girişi
+            forgotPage.enterOtp("12");
+            Assert.assertFalse(forgotPage.isOtpSubmitEnabled(), "TC-AUTH-053: Natamam OTP ilə təsdiq aktiv olmamalıdır");
+            forgotPage.clearOtp();
 
-        // TC-AUTH-019: Yanlış OTP ("0000")
-        forgotPage.enterOtp("0000");
-        if (forgotPage.isOtpSubmitEnabled()) {
-            forgotPage.submitOtp();
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException ignored) {}
+            // TC-AUTH-019: Yanlış OTP ("0000")
+            forgotPage.enterOtp("0000");
+            if (forgotPage.isOtpSubmitEnabled()) {
+                forgotPage.submitOtp();
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException ignored) {}
+            }
+            Assert.assertFalse(driver.getCurrentUrl().contains("/recover-password"),
+                    "TC-AUTH-019: Yanlış OTP ilə yeni şifrə ekranı açılmamalıdır");
+        } finally {
+            DisposableAccountRegistry.cleanupAccountNow(disposable.address(), driver);
         }
-        Assert.assertFalse(driver.getCurrentUrl().contains("/recover-password"),
-                "TC-AUTH-019: Yanlış OTP ilə yeni şifrə ekranı açılmamalıdır");
     }
 
     @Test(description = "TC-AUTH-022 & TC-AUTH-023: Forgot Password elementləri və qeydiyyatsız email ilə davranış", groups = {"every-3h", "auth-3h"})

@@ -64,11 +64,6 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
 
     @BeforeClass(alwaysRun = true)
     public void resolvePublicProAccountA() {
-        if (!Config.isProShareTargetAvailable()) {
-            proTargetReady = false;
-            return;
-        }
-
         targetProfileId = "";
         targetUsername = trimToEmpty(Config.proUsername());
         targetFullName = trimToEmpty(Config.proFullName());
@@ -325,6 +320,7 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
             addProfileAToBoxAndVerify(driver, userB.address(), "E2E-009 [" + mode.label + "]");
         } finally {
             cleanupDisposableUserBContact(userB.address());
+            DisposableAccountRegistry.cleanupAccountNow(userB.address(), driver);
         }
     }
 
@@ -366,6 +362,7 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
             verifyInitialEntryStillAccessible(driver, entryUrl, "E2E-010 [" + mode.label + "]");
         } finally {
             cleanupDisposableUserBContact(userB.address());
+            DisposableAccountRegistry.cleanupAccountNow(userB.address(), driver);
         }
     }
 
@@ -408,6 +405,7 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
             verifyInitialEntryStillAccessible(driver, entryUrl, "E2E-011 [" + mode.label + "]");
         } finally {
             cleanupDisposableUserBContact(userB.address());
+            DisposableAccountRegistry.cleanupAccountNow(userB.address(), driver);
         }
     }
 
@@ -475,9 +473,10 @@ public class ProfileShareAndQrE2ETest extends BaseTest {
             }
             throw new RuntimeException(t);
         } finally {
+            cleanupDisposableUserBContact(userB.address());
+            DisposableAccountRegistry.cleanupAccountNow(userB.address(), profileDriver);
             DriverFactory.quitDriver(profileDriver);
             DriverFactory.deleteProfileDirQuietly(profileDir);
-            cleanupDisposableUserBContact(userB.address());
         }
     }
 

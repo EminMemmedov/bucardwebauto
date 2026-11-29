@@ -30,6 +30,10 @@ public final class BucardApiHelper {
             .build();
     private static final Map<String, String> TOKEN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile ProfileTarget cachedPublicProTarget;
+    private static volatile ProfileTarget cachedOwnFreeProfile;
+    private static volatile ProfileTarget cachedOwnProProfile;
+
+    private record LoginAttempt(String token, int statusCode, String body) {}
 
     public record ProfileTarget(String id, String username, String fullName, boolean isPrivate) {}
 
@@ -372,9 +376,9 @@ public final class BucardApiHelper {
         TOKEN_CACHE.keySet().removeIf(k -> k.startsWith(prefix));
     }
 
-    private static String loginFreshToken(String email, String password) {
+    private static LoginAttempt loginFresh(String email, String password) {
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            return null;
+            return new LoginAttempt(null, 0, "blank credentials");
         }
         try {
             String body = MAPPER.writeValueAsString(Map.of("email", email.trim(), "password", password));
@@ -385,16 +389,26 @@ public final class BucardApiHelper {
                     .header("User-Agent", "Mozilla/5.0")
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
-            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = sendWith429Backoff(req);
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
                 JsonNode access = MAPPER.readTree(resp.body()).get("access");
                 if (access != null && !access.asText().isBlank()) {
-                    return access.asText();
+                    return new LoginAttempt(access.asText(), resp.statusCode(), resp.body());
                 }
             }
-        } catch (Exception ignored) {
+            return new LoginAttempt(null, resp.statusCode(), resp.body());
+        } catch (Exception e) {
+            return new LoginAttempt(null, 0, e.getMessage());
         }
-        return null;
+    }
+
+    public static DeleteAccountStatus deleteDisposableAccount(
+            String email,
+            List<String> candidatePasswords,
+            EmailAccount emailAccount,
+            TempEmailService emailService
+    ) {
+        return deleteDisposableAccount(email, candidatePasswords, null, emailAccount, emailService);
     }
 
     /**
@@ -403,6 +417,7 @@ public final class BucardApiHelper {
     public static DeleteAccountStatus deleteDisposableAccount(
             String email,
             List<String> candidatePasswords,
+            String existingBearerToken,
             EmailAccount emailAccount,
             TempEmailService emailService
     ) {
@@ -416,33 +431,66 @@ public final class BucardApiHelper {
         }
 
         evictToken(email);
-        String token = null;
-        if (candidatePasswords != null) {
-            for (String pwd : candidatePasswords) {
-                if (pwd != null && !pwd.isBlank()) {
-                    token = loginFreshToken(email, pwd);
-                    if (token != null) {
-                        break;
-                    }
-                }
-            }
-        }
-        if (token == null) {
-            System.out.println("ℹ️ Hesab tapılmadı və ya artıq silinib (login uğursuz): " + email);
-            return DeleteAccountStatus.ALREADY_GONE;
-        }
+        String token = (existingBearerToken != null && !existingBearerToken.isBlank()) ? existingBearerToken.trim() : null;
 
         try {
             Set<String> knownMailIds = emailService.listMailIds(emailAccount);
+            ApiResponse sendOtpResp = null;
 
-            ApiResponse sendOtpResp = postJson("/api/v1/user/send-delete-account-otp/", token, Map.of("email", email.trim()));
-            if (!sendOtpResp.is2xx()) {
+            if (token != null) {
+                sendOtpResp = postJson("/api/v1/user/send-delete-account-otp/", token, Map.of("email", email.trim()));
+                if (sendOtpResp.statusCode() == 401) {
+                    token = null;
+                    sendOtpResp = null;
+                }
+            }
+
+            if (token == null) {
+                boolean sawAuthRejection = false;
+                int lastNonAuthErrorStatus = 0;
+                String lastErrorBody = "";
+                if (candidatePasswords != null) {
+                    for (String pwd : candidatePasswords) {
+                        if (pwd == null || pwd.isBlank()) {
+                            continue;
+                        }
+                        LoginAttempt attempt = loginFresh(email, pwd);
+                        if (attempt.token() != null) {
+                            token = attempt.token();
+                            break;
+                        }
+                        int code = attempt.statusCode();
+                        if (code == 400 || code == 401 || code == 404) {
+                            sawAuthRejection = true;
+                        } else {
+                            lastNonAuthErrorStatus = code;
+                            lastErrorBody = attempt.body();
+                        }
+                    }
+                }
+                if (token == null) {
+                    if (!sawAuthRejection || lastNonAuthErrorStatus == 429 || lastNonAuthErrorStatus >= 500 || lastNonAuthErrorStatus == 0) {
+                        if (lastNonAuthErrorStatus != 0 || !sawAuthRejection) {
+                            System.err.println("⚠️ Hesab silinməsi üçün login uğursuz (" + email + "): HTTP "
+                                    + lastNonAuthErrorStatus + " body=" + Sanitizer.sanitizeErrorMessage(lastErrorBody));
+                            return DeleteAccountStatus.FAILED;
+                        }
+                    }
+                    System.out.println("ℹ️ Hesab tapılmadı və ya artıq silinib (login rədd edildi): " + email);
+                    return DeleteAccountStatus.ALREADY_GONE;
+                }
+                sendOtpResp = postJson("/api/v1/user/send-delete-account-otp/", token, Map.of("email", email.trim()));
+            }
+
+            if (sendOtpResp == null || !sendOtpResp.is2xx()) {
+                int code = sendOtpResp != null ? sendOtpResp.statusCode() : 0;
+                String respBody = sendOtpResp != null ? sendOtpResp.body() : "null response";
                 System.err.println("⚠️ Delete OTP sorğusu uğursuz oldu (" + email + "): HTTP "
-                        + sendOtpResp.statusCode() + " body=" + Sanitizer.sanitizeErrorMessage(sendOtpResp.body()));
+                        + code + " body=" + Sanitizer.sanitizeErrorMessage(respBody));
                 return DeleteAccountStatus.FAILED;
             }
 
-            String mailBody = emailService.waitForNewEmail(emailAccount, knownMailIds, Duration.ofSeconds(35));
+            String mailBody = emailService.waitForNewEmail(emailAccount, knownMailIds, Duration.ofSeconds(40));
             String otp = mailBody != null ? emailService.extractVerificationCode(mailBody) : null;
             if (otp == null || otp.length() != 4) {
                 System.err.println("⚠️ Hesab silmə OTP kodu poçtdan oxunmadı (" + email + ")");
@@ -454,19 +502,24 @@ public final class BucardApiHelper {
                     token,
                     Map.of("otp", otp, "delete_reason", "other")
             );
+            if (delResp.statusCode() >= 500 || delResp.statusCode() == 0) {
+                Thread.sleep(3000);
+                delResp = sendDeleteWithJson(
+                        "/api/v1/user/delete/",
+                        token,
+                        Map.of("otp", otp, "delete_reason", "other")
+                );
+            }
 
             if (delResp.is2xx() || delResp.statusCode() == 204) {
                 evictToken(email);
-                boolean loginBlocked = true;
-                for (String pwd : candidatePasswords) {
-                    if (pwd != null && !pwd.isBlank() && loginFreshToken(email, pwd) != null) {
-                        loginBlocked = false;
-                        break;
-                    }
-                }
+                ApiResponse postCheck = getRaw("/api/v1/user/", token);
+                boolean sessionRevoked = postCheck.statusCode() == 401
+                        || postCheck.statusCode() == 403
+                        || postCheck.statusCode() == 404;
                 System.out.println("🗑️ Müvəqqəti test hesabı daimi silindi: " + email
-                        + (loginBlocked ? " (təkrar giriş bloklandı ✓)" : " (xəbərdarlıq: giriş hələ də açıqdır)"));
-                return loginBlocked ? DeleteAccountStatus.DELETED : DeleteAccountStatus.FAILED;
+                        + (sessionRevoked ? " (sessiya ləğv edildi ✓)" : " (post-check HTTP " + postCheck.statusCode() + ")"));
+                return sessionRevoked ? DeleteAccountStatus.DELETED : DeleteAccountStatus.FAILED;
             }
 
             System.err.println("⚠️ DELETE /api/v1/user/delete/ uğursuz (" + email + "): HTTP "
@@ -476,6 +529,36 @@ public final class BucardApiHelper {
             System.err.println("⚠️ Hesab silinərkən xəta (" + email + "): " + Sanitizer.sanitizeErrorMessage(e.getMessage()));
             return DeleteAccountStatus.FAILED;
         }
+    }
+
+    public static ProfileTarget resolveOwnFreeProfile() {
+        if (cachedOwnFreeProfile != null) {
+            return cachedOwnFreeProfile;
+        }
+        if (!Config.isFreeLoginAvailable()) {
+            return null;
+        }
+        String token = loginAndGetToken(Config.freeUser(), Config.freePassword());
+        ProfileTarget own = fetchOwnProfile(token);
+        if (own != null && !own.username().isBlank()) {
+            cachedOwnFreeProfile = own;
+        }
+        return own;
+    }
+
+    public static ProfileTarget resolveOwnProProfile() {
+        if (cachedOwnProProfile != null) {
+            return cachedOwnProProfile;
+        }
+        if (!Config.isProLoginAvailable()) {
+            return null;
+        }
+        String token = loginAndGetToken(Config.proUser(), Config.proPassword());
+        ProfileTarget own = fetchOwnProfile(token);
+        if (own != null && !own.username().isBlank()) {
+            cachedOwnProProfile = own;
+        }
+        return own;
     }
 
     public static ApiResponse checkHealth() {
@@ -633,11 +716,11 @@ public final class BucardApiHelper {
 
     private static HttpResponse<String> sendWith429Backoff(HttpRequest request) throws Exception {
         HttpResponse<String> resp = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-        for (int attempt = 1; attempt <= 3 && resp.statusCode() == 429; attempt++) {
-            long waitMs = Math.min(12000L, attempt * 4000L);
+        for (int attempt = 1; attempt <= 4 && resp.statusCode() == 429; attempt++) {
+            long waitMs = Math.min(30000L, 5000L * (1L << (attempt - 1)));
             String retryAfter = resp.headers().firstValue("Retry-After").orElse(null);
             if (retryAfter != null && retryAfter.matches("\\d+")) {
-                waitMs = Math.min(20000L, Long.parseLong(retryAfter) * 1000L + 500L);
+                waitMs = Math.min(65000L, Long.parseLong(retryAfter) * 1000L + 500L);
             }
             Thread.sleep(waitMs);
             resp = HTTP.send(request, HttpResponse.BodyHandlers.ofString());

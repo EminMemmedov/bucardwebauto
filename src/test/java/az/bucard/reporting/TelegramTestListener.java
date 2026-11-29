@@ -234,9 +234,18 @@ public final class TelegramTestListener implements ITestListener, IExecutionList
         if (cleanupSummary.totalTracked() > 0) {
             sb.append("🧹 <b>Test hesablarının təmizlənməsi:</b> ")
                     .append(cleanupSummary.deleted()).append("/").append(cleanupSummary.totalTracked()).append(" silindi");
-            if (cleanupSummary.skipped() > 0 || cleanupSummary.failed() > 0) {
-                sb.append(" (ötürüldü: ").append(cleanupSummary.skipped())
-                        .append(", xəta: ").append(cleanupSummary.failed()).append(")");
+            if (cleanupSummary.alreadyGone() > 0 || cleanupSummary.skipped() > 0 || cleanupSummary.failed() > 0) {
+                List<String> details = new ArrayList<>();
+                if (cleanupSummary.alreadyGone() > 0) {
+                    details.add("artıq yoxdur: " + cleanupSummary.alreadyGone());
+                }
+                if (cleanupSummary.skipped() > 0) {
+                    details.add("ötürüldü: " + cleanupSummary.skipped());
+                }
+                if (cleanupSummary.failed() > 0) {
+                    details.add("xəta: " + cleanupSummary.failed());
+                }
+                sb.append(" (").append(String.join(", ", details)).append(")");
             }
             sb.append("\n");
         }

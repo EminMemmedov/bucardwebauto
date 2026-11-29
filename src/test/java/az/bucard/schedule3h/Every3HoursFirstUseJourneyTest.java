@@ -126,11 +126,38 @@ public class Every3HoursFirstUseJourneyTest extends BaseTest {
         attachScreenshot("TC-SRCH-001 — Ad üzrə Axtarış Nəticəsi");
     }
 
+    private String resolveFreeUsername() {
+        String configured = Config.freeUsername();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        BucardApiHelper.ProfileTarget own = BucardApiHelper.resolveOwnFreeProfile();
+        return own != null ? own.username() : null;
+    }
+
+    private String resolveFreeFullName() {
+        String configured = Config.freeFullName();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        BucardApiHelper.ProfileTarget own = BucardApiHelper.resolveOwnFreeProfile();
+        return own != null ? own.fullName() : null;
+    }
+
+    private String resolveProUsername() {
+        String configured = Config.proUsername();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        BucardApiHelper.ProfileTarget own = BucardApiHelper.resolveOwnProProfile();
+        return own != null ? own.username() : null;
+    }
+
     @Test(description = "TC-SRCH-006: Free profil axtarış nəticələrində görünmür", groups = {"every-3h", "journey-3h"})
     @Severity(SeverityLevel.CRITICAL)
     public void tcSrch006_freeProfileNotVisibleInSearch() {
-        String freeUsername = Config.freeUsername();
-        String freeFullName = Config.freeFullName();
+        String freeUsername = resolveFreeUsername();
+        String freeFullName = resolveFreeFullName();
         if ((freeUsername == null || freeUsername.isBlank()) && (freeFullName == null || freeFullName.isBlank())) {
             throw new SkipException("BUCARD_FREE_USERNAME təyin edilməyib.");
         }
@@ -146,7 +173,7 @@ public class Every3HoursFirstUseJourneyTest extends BaseTest {
     @Test(description = "TC-SRCH-007: Private Pro profil axtarış nəticələrində görünmür", groups = {"every-3h", "journey-3h"})
     @Severity(SeverityLevel.CRITICAL)
     public void tcSrch007_privateProProfileNotVisibleInSearch() {
-        String proUsername = Config.proUsername();
+        String proUsername = resolveProUsername();
         if (proUsername == null || proUsername.isBlank()) {
             throw new SkipException("BUCARD_PRO_USERNAME təyin edilməyib.");
         }
@@ -253,9 +280,10 @@ public class Every3HoursFirstUseJourneyTest extends BaseTest {
         DashboardPage dashboard = loginAsPro();
         DashboardPage.ShareProfileInfo info = dashboard.openShareModalAndExtractInfo();
         Assert.assertTrue(info.modalOpened(), "TC-SHR-003: Paylaşım modalı açılmalıdır");
+        String proUsername = resolveProUsername();
         String targetUrl = !info.shareLink().isBlank()
                 ? info.shareLink()
-                : Config.baseUrl().replaceAll("/+$", "") + "/shared-user/" + Config.proUsername();
+                : Config.baseUrl().replaceAll("/+$", "") + "/shared-user/" + proUsername;
         Assert.assertTrue(targetUrl.contains("/shared-user/"),
                 "TC-SHR-003: Paylaşım linki '/shared-user/[username]' formatında olmalıdır: " + targetUrl);
         getDriver().get(targetUrl);

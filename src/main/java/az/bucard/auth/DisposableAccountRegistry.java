@@ -4,6 +4,8 @@ import az.bucard.api.BucardApiHelper;
 import az.bucard.config.Config;
 import az.bucard.email.EmailAccount;
 import az.bucard.email.TempEmailService;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,8 +17,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Tracks disposable temporary-email accounts created during automation runs and permanently deletes them at teardown.
- * Shared Pro/Free/Test accounts and real email domains are strictly blocked from deletion.
+ * Tracks disposable temporary-email accounts created during automation runs and permanently deletes them.
+ * Supports immediate per-test cleanup using browser JWT tokens to avoid login rate-limiting at suite end,
+ * while strictly blocking any shared Pro/Free/Test or personal email domain from deletion.
  */
 public final class DisposableAccountRegistry {
     private static final Set<String> ALLOWED_DISPOSABLE_EXACT_DOMAINS = Set.of(
@@ -65,8 +68,10 @@ public final class DisposableAccountRegistry {
         final String email;
         volatile EmailAccount emailAccount;
         volatile TempEmailService emailService;
+        volatile String accessToken;
         final CopyOnWriteArrayList<String> passwords = new CopyOnWriteArrayList<>();
         final AtomicBoolean cleaned = new AtomicBoolean(false);
+        volatile BucardApiHelper.DeleteAccountStatus finalStatus;
 
         TrackedAccount(String email, EmailAccount emailAccount, TempEmailService emailService, String initialPassword) {
             this.email = email;
@@ -80,7 +85,6 @@ public final class DisposableAccountRegistry {
                 return;
             }
             passwords.remove(password);
-            // Insert newest password at index 0 so reset-password runs try the latest password first.
             passwords.add(0, password);
         }
     }
@@ -136,6 +140,7 @@ public final class DisposableAccountRegistry {
             }
             existing.addPassword(password);
             existing.cleaned.set(false);
+            existing.finalStatus = null;
             return existing;
         });
     }
@@ -144,8 +149,7 @@ public final class DisposableAccountRegistry {
         if (!isSafeDisposableEmail(email) || password == null || password.isBlank()) {
             return;
         }
-        String key = email.trim().toLowerCase(Locale.ROOT);
-        TrackedAccount existing = TRACKED.get(key);
+        TrackedAccount existing = TRACKED.get(email.trim().toLowerCase(Locale.ROOT));
         if (existing != null) {
             existing.addPassword(password);
         }
@@ -153,6 +157,82 @@ public final class DisposableAccountRegistry {
 
     public static void recordPasswordIfTracked(String email, String password) {
         recordPassword(email, password);
+    }
+
+    public static void recordAccessToken(String email, String rawToken) {
+        if (!isSafeDisposableEmail(email) || rawToken == null || rawToken.isBlank()) {
+            return;
+        }
+        String cleaned = rawToken.trim();
+        if (cleaned.startsWith("\"") && cleaned.endsWith("\"") && cleaned.length() >= 2) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
+        }
+        if (cleaned.toLowerCase(Locale.ROOT).startsWith("bearer ")) {
+            cleaned = cleaned.substring(7).trim();
+        }
+        if (cleaned.isBlank()) {
+            return;
+        }
+        TrackedAccount existing = TRACKED.get(email.trim().toLowerCase(Locale.ROOT));
+        if (existing != null) {
+            existing.accessToken = cleaned;
+        }
+    }
+
+    public static void captureTokenFromDriver(String email, WebDriver driver) {
+        if (!isSafeDisposableEmail(email) || driver == null) {
+            return;
+        }
+        try {
+            Object raw = ((JavascriptExecutor) driver).executeScript(
+                    "return localStorage.getItem('X-Authorization') || localStorage.getItem('access') || localStorage.getItem('token');");
+            if (raw != null) {
+                recordAccessToken(email, raw.toString());
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static BucardApiHelper.DeleteAccountStatus cleanupAccountNow(String email, WebDriver driver) {
+        if (!isSafeDisposableEmail(email)) {
+            return BucardApiHelper.DeleteAccountStatus.SKIPPED_UNSAFE;
+        }
+        TrackedAccount acc = TRACKED.get(email.trim().toLowerCase(Locale.ROOT));
+        if (acc == null) {
+            return BucardApiHelper.DeleteAccountStatus.ALREADY_GONE;
+        }
+        if (!Config.cleanupDisposableAccounts()) {
+            acc.cleaned.set(true);
+            acc.finalStatus = BucardApiHelper.DeleteAccountStatus.SKIPPED_UNSAFE;
+            return acc.finalStatus;
+        }
+        captureTokenFromDriver(email, driver);
+        return performCleanup(acc);
+    }
+
+    private static BucardApiHelper.DeleteAccountStatus performCleanup(TrackedAccount acc) {
+        if (!acc.cleaned.compareAndSet(false, true)) {
+            return acc.finalStatus != null ? acc.finalStatus : BucardApiHelper.DeleteAccountStatus.DELETED;
+        }
+        try {
+            List<String> passwords = new ArrayList<>(acc.passwords);
+            if (!passwords.contains(DynamicCredentialsHolder.DEFAULT_PASSWORD)) {
+                passwords.add(DynamicCredentialsHolder.DEFAULT_PASSWORD);
+            }
+            BucardApiHelper.DeleteAccountStatus status = BucardApiHelper.deleteDisposableAccount(
+                    acc.email,
+                    passwords,
+                    acc.accessToken,
+                    acc.emailAccount,
+                    acc.emailService
+            );
+            acc.finalStatus = status;
+            return status;
+        } catch (Exception e) {
+            System.err.println("⚠️ Test hesabı silinərkən xəta (" + acc.email + "): " + e.getMessage());
+            acc.finalStatus = BucardApiHelper.DeleteAccountStatus.FAILED;
+            return BucardApiHelper.DeleteAccountStatus.FAILED;
+        }
     }
 
     public static CleanupSummary cleanupAllRemaining() {
@@ -170,52 +250,50 @@ public final class DisposableAccountRegistry {
                 pending.add(acc);
             }
         }
-        if (pending.isEmpty()) {
-            return new CleanupSummary(0, 0, 0, 0, 0);
+
+        for (int i = 0; i < pending.size(); i++) {
+            TrackedAccount acc = pending.get(i);
+            try {
+                if (i > 0) {
+                    Thread.sleep(2500);
+                }
+                performCleanup(acc);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                acc.cleaned.set(true);
+                acc.finalStatus = BucardApiHelper.DeleteAccountStatus.FAILED;
+            }
         }
 
+        CleanupSummary summary = buildCumulativeSummary();
+        if (!pending.isEmpty()) {
+            System.out.printf("🧹 Test hesablarının təmizlənməsi bitdi: cəmi=%d, silindi=%d, artıq yoxdur=%d, ötürüldü=%d, xəta=%d%n",
+                    summary.totalTracked(), summary.deleted(), summary.alreadyGone(), summary.skipped(), summary.failed());
+        }
+        return summary;
+    }
+
+    private static CleanupSummary buildCumulativeSummary() {
+        int total = 0;
         int deleted = 0;
         int alreadyGone = 0;
         int skipped = 0;
         int failed = 0;
-
-        for (int i = 0; i < pending.size(); i++) {
-            TrackedAccount acc = pending.get(i);
-            if (!acc.cleaned.compareAndSet(false, true)) {
+        for (TrackedAccount acc : TRACKED.values()) {
+            total++;
+            BucardApiHelper.DeleteAccountStatus st = acc.finalStatus;
+            if (st == null) {
+                skipped++;
                 continue;
             }
-            try {
-                if (i > 0) {
-                    Thread.sleep(400);
-                }
-                List<String> passwords = new ArrayList<>(acc.passwords);
-                if (!passwords.contains(DynamicCredentialsHolder.DEFAULT_PASSWORD)) {
-                    passwords.add(DynamicCredentialsHolder.DEFAULT_PASSWORD);
-                }
-                BucardApiHelper.DeleteAccountStatus status = BucardApiHelper.deleteDisposableAccount(
-                        acc.email,
-                        passwords,
-                        acc.emailAccount,
-                        acc.emailService
-                );
-                switch (status) {
-                    case DELETED -> deleted++;
-                    case ALREADY_GONE -> alreadyGone++;
-                    case SKIPPED_UNSAFE, SKIPPED_NO_INBOX -> skipped++;
-                    case FAILED -> failed++;
-                }
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                failed++;
-            } catch (Exception e) {
-                System.err.println("⚠️ Test hesabı silinərkən xəta (" + acc.email + "): " + e.getMessage());
-                failed++;
+            switch (st) {
+                case DELETED -> deleted++;
+                case ALREADY_GONE -> alreadyGone++;
+                case SKIPPED_UNSAFE, SKIPPED_NO_INBOX -> skipped++;
+                case FAILED -> failed++;
             }
         }
-
-        System.out.printf("🧹 Test hesablarının təmizlənməsi bitdi: cəmi=%d, silindi=%d, artıq yoxdur=%d, ötürüldü=%d, xəta=%d%n",
-                pending.size(), deleted, alreadyGone, skipped, failed);
-        return new CleanupSummary(pending.size(), deleted, alreadyGone, skipped, failed);
+        return new CleanupSummary(total, deleted, alreadyGone, skipped, failed);
     }
 
     public static void resetForUnitTest() {

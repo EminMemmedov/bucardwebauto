@@ -96,6 +96,7 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
         } finally {
             String tok = BucardApiHelper.loginAndGetToken(fresh.address(), DynamicCredentialsHolder.DEFAULT_PASSWORD);
             BucardApiHelper.cleanupCustomBoxesByPrefixQuietly(tok, "QA_EMPTY_");
+            DisposableAccountRegistry.cleanupAccountNow(fresh.address(), driver);
         }
     }
 
@@ -150,6 +151,24 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
         attachScreenshot("TC-SRCH-011 — Boş Axtarış Nəticəsi");
     }
 
+    private String resolveProUsername() {
+        String configured = Config.proUsername();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        BucardApiHelper.ProfileTarget own = BucardApiHelper.resolveOwnProProfile();
+        return own != null ? own.username() : "";
+    }
+
+    private String resolveProFullName() {
+        String configured = Config.proFullName();
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim();
+        }
+        BucardApiHelper.ProfileTarget own = BucardApiHelper.resolveOwnProProfile();
+        return own != null ? own.fullName() : "";
+    }
+
     @Test(description = "TC-SHR-004: Paylaşım modalı eyni kanonik /shared-user/ linkindən istifadə edir", groups = {"every-24h"})
     public void tcShr004_shareModalUsesCanonicalStaticLink() {
         DashboardPage dashboard = loginAsPro();
@@ -157,7 +176,7 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
         Assert.assertTrue(info.modalOpened(), "TC-SHR-004: Paylaşım modalı açılmalıdır");
 
         if (!info.shareLink().isBlank()) {
-            Assert.assertTrue(info.shareLink().contains("/shared-user/" + Config.proUsername()),
+            Assert.assertTrue(info.shareLink().contains("/shared-user/" + resolveProUsername()),
                     "TC-SHR-004: Paylaşım linki kanonik /shared-user/[username] formatında olmalıdır: " + info.shareLink());
             DashboardPage.ShareProfileInfo secondOpen = dashboard.openShareModalAndExtractInfo();
             Assert.assertEquals(secondOpen.shareLink(), info.shareLink(),
@@ -285,7 +304,7 @@ public class Every24HoursRegressionSuiteTest extends BaseTest {
     @Test(description = "TC-GEN-010: Hesab dəyişəndə (Pro -> Free) əvvəlki hesabın keşi görünmür", groups = {"every-24h"})
     public void tcGen010_switchingAccountsDoesNotLeakCachedData() {
         DashboardPage proDash = loginAsPro();
-        String proFullName = Config.proFullName();
+        String proFullName = resolveProFullName();
         LoginPage loginPage = proDash.logout();
         loginPage.login(Config.freeUser(), Config.freePassword());
 
