@@ -1,94 +1,94 @@
 [
   {
-    "uid": "adc2883c62cfbc3b",
+    "uid": "cb7bdfe6558ddcd",
     "name": "E2E-001: Yeni qeydiyyat, Free profil, sabit qutular, çıxış və yenidən giriş",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 24.5,
+    "duration": 18.5,
     "description": "Təzə email ilə OTP-siz qeydiyyat, Personal/Companies sabit qutularının yaranması, Free profil, Sign out və yenidən daxil olma axınını yoxlayır.",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: vdfafulj@guerrillamailblock.com",
+      "Yeni istifadəçi qeydiyyatdan keçir: sngcktic@guerrillamailblock.com",
       "Sabit 'Personal' və 'Companies' qutularının mövcudluğunu yoxla",
       "İstifadəçi hesabından çıxış et (Logout)",
       "Open login page at https://bucard.az/login",
-      "Log in with user/phone: vdfafulj@guerrillamailblock.com",
+      "Log in with user/phone: sngcktic@guerrillamailblock.com",
       "Sabit 'Personal' və 'Companies' qutularının mövcudluğunu yoxla"
     ],
     "lastPassed": {
-      "uid": "adc2883c62cfbc3b",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917258177
+      "uid": "cb7bdfe6558ddcd",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952187827
     },
     "images": [
       {
         "name": "E2E-001 — Yeni Free Profil",
-        "src": "data/attachments/672a12f8ab5986eb.png",
-        "size": 8082
+        "src": "data/attachments/ba86a5c06fb0e498.png",
+        "size": 8915
       },
       {
         "name": "E2E-001 — Yenidən Giriş Sonrası Qutular",
-        "src": "data/attachments/7d89d5bd714217bf.png",
-        "size": 58680
+        "src": "data/attachments/2e41a2de7f3873b6.png",
+        "size": 58683
       }
     ]
   },
   {
-    "uid": "8db813d348b6cfbf",
+    "uid": "dc9e22f6ac6881af",
     "name": "TC-AUTH-001: Email və şifrə ilə OTP-siz uğurlu qeydiyyat",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 5.1,
+    "duration": 4.7,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: stkojsau@guerrillamailblock.com"
+      "Yeni istifadəçi qeydiyyatdan keçir: wvvdcqsn@guerrillamailblock.com"
     ],
     "lastPassed": {
-      "uid": "8db813d348b6cfbf",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917264045
+      "uid": "dc9e22f6ac6881af",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952193460
     },
     "images": [
       {
         "name": "TC-AUTH-001 — Uğurlu Qeydiyyat",
-        "src": "data/attachments/284639566a322633.png",
-        "size": 9007
+        "src": "data/attachments/977096439de36f7e.png",
+        "size": 8798
       }
     ]
   },
   {
-    "uid": "2ddda765d8e6bbae",
+    "uid": "8c13efb14bcf06cf",
     "name": "TC-AUTH-003: Şifrə sərhədi — tam 8 simvol (Ab1!abcd) qəbul edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 4.9,
+    "duration": 4.8,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: zbrapljq@guerrillamailblock.com"
+      "Yeni istifadəçi qeydiyyatdan keçir: lqjxeewy@guerrillamailblock.com"
     ],
     "lastPassed": {
-      "uid": "2ddda765d8e6bbae",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917269595
+      "uid": "8c13efb14bcf06cf",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952199076
     },
     "images": []
   },
   {
-    "uid": "22504f3669a38d7",
+    "uid": "a37d368587d94b1a",
     "name": "TC-AUTH-004: Şifrə 7 simvol (Ab1!abc) rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 4.1,
+    "duration": 3.5,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
@@ -96,20 +96,20 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "22504f3669a38d7",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917274384
+      "uid": "a37d368587d94b1a",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952203245
     },
     "images": []
   },
   {
-    "uid": "23eb8bb0ac44a223",
+    "uid": "6342b1aa6ec0e023",
     "name": "TC-AUTH-005: Şifrədə böyük hərf yoxdur (abcd1234!) rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 3.4,
+    "duration": 3.9,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
@@ -117,19 +117,40 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "23eb8bb0ac44a223",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917278484
+      "uid": "6342b1aa6ec0e023",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952207824
     },
     "images": []
   },
   {
-    "uid": "11227353665ad31b",
+    "uid": "7488b65ebe826b8a",
     "name": "TC-AUTH-006: Şifrədə kiçik hərf yoxdur (ABCD1234!) rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
+    "duration": 3.5,
+    "description": "",
+    "steps": [
+      "Qeydiyyat səhifəsini aç: https://bucard.az/register",
+      "E-poçt və şifrə daxil et",
+      "Qeydiyyat formasını göndər"
+    ],
+    "lastPassed": {
+      "uid": "7488b65ebe826b8a",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952212192
+    },
+    "images": []
+  },
+  {
+    "uid": "22602619f8512b4f",
+    "name": "TC-AUTH-007: Şifrədə rəqəm yoxdur (Abcdefg!x) rədd edilir",
+    "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
+    "story": "",
+    "category": "3 Saatlıq Yoxlama (Every 3H)",
+    "status": "passed",
     "duration": 3.4,
     "description": "",
     "steps": [
@@ -138,41 +159,20 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "11227353665ad31b",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917282590
+      "uid": "22602619f8512b4f",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952216272
     },
     "images": []
   },
   {
-    "uid": "fad70d318c501aff",
-    "name": "TC-AUTH-007: Şifrədə rəqəm yoxdur (Abcdefg!x) rədd edilir",
-    "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
-    "story": "",
-    "category": "3 Saatlıq Yoxlama (Every 3H)",
-    "status": "passed",
-    "duration": 3.3,
-    "description": "",
-    "steps": [
-      "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "E-poçt və şifrə daxil et",
-      "Qeydiyyat formasını göndər"
-    ],
-    "lastPassed": {
-      "uid": "fad70d318c501aff",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917286553
-    },
-    "images": []
-  },
-  {
-    "uid": "9bd9283088b1867",
+    "uid": "326702117cc36aa0",
     "name": "TC-AUTH-008: Şifrədə xüsusi simvol yoxdur (Abcd1234) rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 3.3,
+    "duration": 3.5,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
@@ -180,14 +180,14 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "9bd9283088b1867",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917290663
+      "uid": "326702117cc36aa0",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952220471
     },
     "images": []
   },
   {
-    "uid": "836b1f29d20365a8",
+    "uid": "7ca548f77703f150",
     "name": "TC-AUTH-009 & TC-AUTH-049: Boş Email / Password kombinasiyaları rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -207,14 +207,14 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "836b1f29d20365a8",
-      "formatted": "29.11.2026, 01:54",
-      "timestamp": 1795917298070
+      "uid": "7ca548f77703f150",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952227809
     },
     "images": []
   },
   {
-    "uid": "ab03fc8aa44d27c3",
+    "uid": "9750d432552e890a",
     "name": "TC-AUTH-010: Yanlış email formatı (test@, test.com) rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -231,14 +231,14 @@
       "Qeydiyyat formasını göndər"
     ],
     "lastPassed": {
-      "uid": "ab03fc8aa44d27c3",
-      "formatted": "29.11.2026, 01:55",
-      "timestamp": 1795917303783
+      "uid": "9750d432552e890a",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952233538
     },
     "images": []
   },
   {
-    "uid": "c65c4a99c89c3097",
+    "uid": "eea153a6ee125a5b",
     "name": "TC-AUTH-011: Artıq qeydiyyatdan keçmiş email ilə qeydiyyat rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -255,34 +255,34 @@
     "images": []
   },
   {
-    "uid": "348e3ebbe0bb6df4",
+    "uid": "a1611a5981679ba6",
     "name": "TC-AUTH-012: E-poçtu təsdiqlənməmiş istifadəçi əsas ekranlardan (Home, Search, Share) istifadə edir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 11.8,
+    "duration": 11.0,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: ahjbohpo@guerrillamailblock.com",
+      "Yeni istifadəçi qeydiyyatdan keçir: usbkwdss@guerrillamailblock.com",
       "Paylaşım modalını aç və link/QR məlumatlarını əldə et"
     ],
     "lastPassed": {
-      "uid": "348e3ebbe0bb6df4",
-      "formatted": "29.11.2026, 01:55",
-      "timestamp": 1795917316426
+      "uid": "a1611a5981679ba6",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952245263
     },
     "images": [
       {
         "name": "TC-AUTH-012 — Təsdiqsiz İstifadəçidə Search",
-        "src": "data/attachments/b0d79689f42b6509.png",
+        "src": "data/attachments/6d69d3e1ac3fa413.png",
         "size": 7522
       }
     ]
   },
   {
-    "uid": "7f106f7f8737381b",
+    "uid": "2f0ffe165a538bd2",
     "name": "TC-AUTH-013: Mövcud hesabla düzgün email və şifrə ilə giriş",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -299,7 +299,7 @@
     "images": []
   },
   {
-    "uid": "7df7550b19974cf5",
+    "uid": "2a90b0f3d7e2b411",
     "name": "TC-AUTH-015: Yanlış şifrə ilə giriş rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -316,7 +316,7 @@
     "images": []
   },
   {
-    "uid": "fee1949084666f70",
+    "uid": "73fa9f37b7630ee1",
     "name": "TC-AUTH-016: Mövcud olmayan email və nömrə ilə giriş rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -326,19 +326,19 @@
     "description": "",
     "steps": [
       "Open login page at https://bucard.az/login",
-      "Log in with user/phone: nonexistent_1795917318784@guerrillamailblock.com",
+      "Log in with user/phone: nonexistent_1795952247667@guerrillamailblock.com",
       "Open login page at https://bucard.az/login",
       "Log in with phone: 509998877"
     ],
     "lastPassed": {
-      "uid": "fee1949084666f70",
-      "formatted": "29.11.2026, 01:55",
-      "timestamp": 1795917322023
+      "uid": "73fa9f37b7630ee1",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952250811
     },
     "images": []
   },
   {
-    "uid": "7c0c037505cd885",
+    "uid": "dce60ebbc36d6d6d",
     "name": "TC-AUTH-017: Sign In ekranının elementləri (Email/Phone, Password, Forgot password, OAuth)",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -350,34 +350,34 @@
       "Open login page at https://bucard.az/login"
     ],
     "lastPassed": {
-      "uid": "7c0c037505cd885",
-      "formatted": "29.11.2026, 01:55",
-      "timestamp": 1795917324598
+      "uid": "dce60ebbc36d6d6d",
+      "formatted": "29.11.2026, 11:37",
+      "timestamp": 1795952253438
     },
     "images": [
       {
         "name": "TC-AUTH-017 — Sign In UI Elementləri",
-        "src": "data/attachments/2baac8e19e6e1720.png",
-        "size": 230895
+        "src": "data/attachments/92e631b6c2f2bce9.png",
+        "size": 230939
       }
     ]
   },
   {
-    "uid": "f79fa65ef367e7c4",
+    "uid": "af1a7e48d3885b56",
     "name": "TC-AUTH-018 & TC-AUTH-020: Şifrənin OTP ilə tam bərpası və Yenidən Göndər seçimi",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 38.1,
+    "duration": 39.8,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: kwnhxabp@guerrillamailblock.com",
+      "Yeni istifadəçi qeydiyyatdan keçir: iaglyjqk@guerrillamailblock.com",
       "İstifadəçi hesabından çıxış et (Logout)",
       "Şifrə bərpası səhifəsini aç (email): https://bucard.az/forgot-password/email",
       "Şifrə bərpası səhifəsinin yükləndiyini yoxla",
-      "E-poçt sahəsinə mətn daxil et: kwnhxabp@guerrillamailblock.com",
+      "E-poçt sahəsinə mətn daxil et: iaglyjqk@guerrillamailblock.com",
       "Təsdiq / Göndər düyməsinə kliklə",
       "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
       "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
@@ -385,42 +385,43 @@
       "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
       "OTP xanalarının sayını al",
       "OTP taymerinin mətnini oxu",
-      "4-rəqəmli OTP kodunu daxil et: '2412'",
+      "4-rəqəmli OTP kodunu daxil et: '8104'",
       "OTP təsdiq düyməsinə kliklə",
       "Yeni şifrə təyini səhifəsinin (/recover-password) yükləndiyini yoxla",
       "Yeni şifrəni təyin et və göndər: 'BucardReset2026!'",
       "Open login page at https://bucard.az/login",
-      "Log in with user/phone: kwnhxabp@guerrillamailblock.com"
+      "Log in with user/phone: iaglyjqk@guerrillamailblock.com"
     ],
     "lastPassed": {
-      "uid": "f79fa65ef367e7c4",
-      "formatted": "29.11.2026, 01:56",
-      "timestamp": 1795917363321
+      "uid": "af1a7e48d3885b56",
+      "formatted": "29.11.2026, 11:38",
+      "timestamp": 1795952293907
     },
     "images": [
       {
         "name": "TC-AUTH-018 — OTP Daxiletmə Addımı",
-        "src": "data/attachments/f911297fa7bcfce0.png",
+        "src": "data/attachments/9d2c5ba38241d746.png",
         "size": 263377
       }
     ]
   },
   {
-    "uid": "e7c7e40fa07ffde4",
+    "uid": "5332286118bd9a50",
     "name": "TC-AUTH-019 & TC-AUTH-053: Şifrə bərpasında yanlış/natamam/hərf OTP rədd edilir",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
     "category": "3 Saatlıq Yoxlama (Every 3H)",
     "status": "passed",
-    "duration": 11.2,
+    "duration": 9.2,
     "description": "",
     "steps": [
       "Qeydiyyat səhifəsini aç: https://bucard.az/register",
-      "Yeni istifadəçi qeydiyyatdan keçir: diinbbeq@guerrillamailblock.com",
+      "Yeni istifadəçi qeydiyyatdan keçir: aajlmtep@guerrillamailblock.com",
       "İstifadəçi hesabından çıxış et (Logout)",
       "Şifrə bərpası səhifəsini aç (email): https://bucard.az/forgot-password/email",
-      "E-poçt sahəsinə mətn daxil et: diinbbeq@guerrillamailblock.com",
+      "E-poçt sahəsinə mətn daxil et: aajlmtep@guerrillamailblock.com",
       "Təsdiq / Göndər düyməsinə kliklə",
+      "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
       "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
       "OTP daxiletmə addımının (Step 2) aktiv olduğunu yoxla",
       "4-rəqəmli OTP kodunu daxil et: '12'",
@@ -431,14 +432,14 @@
       "OTP təsdiq düyməsinə kliklə"
     ],
     "lastPassed": {
-      "uid": "e7c7e40fa07ffde4",
-      "formatted": "29.11.2026, 01:56",
-      "timestamp": 1795917375378
+      "uid": "5332286118bd9a50",
+      "formatted": "29.11.2026, 11:38",
+      "timestamp": 1795952303855
     },
     "images": []
   },
   {
-    "uid": "9b4075204985df4c",
+    "uid": "39b8bb90ef038f17",
     "name": "TC-AUTH-022 & TC-AUTH-023: Forgot Password elementləri və qeydiyyatsız email ilə davranış",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -450,18 +451,18 @@
       "Şifrə bərpası səhifəsini aç (email): https://bucard.az/forgot-password/email",
       "E-poçt daxiletmə sahəsinin mövcudluğunu yoxla",
       "Təsdiq / Göndər düyməsinin mövcudluğunu yoxla",
-      "E-poçt sahəsinə mətn daxil et: nonexistent_1795917377717@guerrillamailblock.com",
+      "E-poçt sahəsinə mətn daxil et: nonexistent_1795952306156@guerrillamailblock.com",
       "Təsdiq / Göndər düyməsinə kliklə"
     ],
     "lastPassed": {
-      "uid": "9b4075204985df4c",
-      "formatted": "29.11.2026, 01:56",
-      "timestamp": 1795917379163
+      "uid": "39b8bb90ef038f17",
+      "formatted": "29.11.2026, 11:38",
+      "timestamp": 1795952307590
     },
     "images": []
   },
   {
-    "uid": "3aec638fbdab1ed8",
+    "uid": "ab093c872e800832",
     "name": "TC-AUTH-050: Təsdiqsiz telefonla giriş verilmir, hesabın emaili ilə açılır",
     "feature": "Giriş, Qeydiyyat, Şifrə Sərhədləri və OTP",
     "story": "",
@@ -478,7 +479,7 @@
     "images": []
   },
   {
-    "uid": "b9339ad287566b1",
+    "uid": "797781d5f3292811",
     "name": "TC-BOX-002: Yeni/Free hesabda 2 sabit qutu (Personal və Companies) mövcuddur",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -495,7 +496,7 @@
     "images": []
   },
   {
-    "uid": "f2f9e3da1c0cae8e",
+    "uid": "4a762b2fc8ee73f3",
     "name": "TC-BOX-007: Fərdi qutu yaratmaq və yenilənmədən sonra saxlanması",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -512,7 +513,7 @@
     "images": []
   },
   {
-    "uid": "ad798d81972d6c6",
+    "uid": "a7651c41c4769af8",
     "name": "TC-BOX-009 & TC-BOX-016: Fərdi qutuya Persons siyahısından '+' ilə əlavə etmə",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -529,7 +530,7 @@
     "images": []
   },
   {
-    "uid": "91395f1dbe7a9372",
+    "uid": "829a74bddf4fee8c",
     "name": "TC-BOX-017: Personal qutusunda '+' düyməsi Search-ə yönləndirir",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -546,7 +547,7 @@
     "images": []
   },
   {
-    "uid": "93b38a36fc44e480",
+    "uid": "fc57ad26b8a93890",
     "name": "TC-PROF-001: Free profil ekranının elementləri (avatar, ad/soyad)",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -563,7 +564,7 @@
     "images": []
   },
   {
-    "uid": "2fe9c2c27cba2e6b",
+    "uid": "223e46a29e674904",
     "name": "TC-PROF-023: Pro hesabda Profile Status (Public/Private) idarəetməsi",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -580,7 +581,7 @@
     "images": []
   },
   {
-    "uid": "58e8007ea91b83c",
+    "uid": "5bc87b756e62d4e2",
     "name": "TC-SHR-003: Share modalında link formatının yoxlanması və açılması",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -597,7 +598,7 @@
     "images": []
   },
   {
-    "uid": "450ca9e5a48e89a1",
+    "uid": "e87e6dfb33bdb964",
     "name": "TC-SHR-005: Paylaşılan Public Pro linki başqa alıcıda açılır",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -610,20 +611,20 @@
       "Açılan profilin gözlənilən istifadəçiyə aid olduğunu yoxla: 'Raminakbarov' / 'Ramin Akbarov'"
     ],
     "lastPassed": {
-      "uid": "450ca9e5a48e89a1",
-      "formatted": "29.11.2026, 01:56",
-      "timestamp": 1795917384978
+      "uid": "e87e6dfb33bdb964",
+      "formatted": "29.11.2026, 11:38",
+      "timestamp": 1795952313311
     },
     "images": [
       {
         "name": "TC-SHR-005 — Alıcıda Açılan Public Pro Profil",
-        "src": "data/attachments/49eb68f70e1b133a.png",
-        "size": 9192
+        "src": "data/attachments/b5536b54cc50fc86.png",
+        "size": 9662
       }
     ]
   },
   {
-    "uid": "371550cd7c7078d",
+    "uid": "c91949ff8af64127",
     "name": "TC-SRCH-001: Ad üzrə axtarışda Public Pro profil nəticələrdə görünür",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -640,7 +641,7 @@
     "images": []
   },
   {
-    "uid": "9b8cc028dcb812c9",
+    "uid": "b3e25a3265b62e2b",
     "name": "TC-SRCH-006: Free profil axtarış nəticələrində görünmür",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -657,7 +658,7 @@
     "images": []
   },
   {
-    "uid": "324ecde935fd478d",
+    "uid": "2c6d555f5e6856b7",
     "name": "TC-SRCH-007: Private Pro profil axtarış nəticələrində görünmür",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -674,7 +675,7 @@
     "images": []
   },
   {
-    "uid": "89df7ff6f5a79759",
+    "uid": "7ab02ff33196bdf",
     "name": "TC-SRCH-010: Free və Pro istifadəçilər Public Pro-nu tapır, Private gizli qalır",
     "feature": "İlk İstifadəçi Axını: Qutular, Profil, Axtarış və Paylaşım",
     "story": "",
@@ -691,7 +692,7 @@
     "images": []
   },
   {
-    "uid": "f2d909f87e43b663",
+    "uid": "38087fdd4609dfb1",
     "name": "API-01: Backend əlçatanlıq və ictimai tarif endpointləri 200 qaytarır",
     "feature": "REST API Sağlamlıq və Kontrakt",
     "story": "",
@@ -704,34 +705,34 @@
       "2. HTTP 200 və valid JSON strukturunu təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "f2d909f87e43b663",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917232804
+      "uid": "38087fdd4609dfb1",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952168734
     },
     "images": []
   },
   {
-    "uid": "c678bf842565912",
+    "uid": "c34e40909cf8760a",
     "name": "API-02: İctimai profil endpointi (/api/v1/profile/{username}/) işləkdir",
     "feature": "REST API Sağlamlıq və Kontrakt",
     "story": "",
     "category": "API Kontrakt Yoxlaması",
     "status": "passed",
-    "duration": 0.9,
+    "duration": 0.6,
     "description": "",
     "steps": [
       "1. Public Pro profil adını əldə et",
       "2. GET /api/v1/profile/{username}/ endpointinin 200 və düzgün username qaytardığını təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "c678bf842565912",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917233689
+      "uid": "c34e40909cf8760a",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952169362
     },
     "images": []
   },
   {
-    "uid": "b4e494945a696a6d",
+    "uid": "50dcb2e5b0f68d35",
     "name": "API-03: Autentifikasiyalı profil, QR, sözlüklər, abunəlik, bildiriş və PDF endpointləri işləkdir",
     "feature": "REST API Sağlamlıq və Kontrakt",
     "story": "",
@@ -747,7 +748,7 @@
     "images": []
   },
   {
-    "uid": "32465df07f0e9144",
+    "uid": "560e841f81f26872",
     "name": "E2E-009 [Link]: Mövcud istifadəçi paylaşılan profili qutuya əlavə edir",
     "feature": "Paylaşım və QR E2E (E2E-009 — E2E-012)",
     "story": "E2E-009: Daxil olmuş istifadəçinin profili qutuya əlavə etməsi",
@@ -762,7 +763,7 @@
     "images": []
   },
   {
-    "uid": "ae493c1da1bc00d3",
+    "uid": "800a5922a7e1defe",
     "name": "E2E-010 [Link]: Yeni istifadəçi qeydiyyatdan sonra paylaşılan profilə qayıdır",
     "feature": "Paylaşım və QR E2E (E2E-009 — E2E-012)",
     "story": "E2E-010: Qeydiyyatdan sonra paylaşılan profilə qayıdış",
@@ -777,7 +778,7 @@
     "images": []
   },
   {
-    "uid": "94e6eaafb44d5cf6",
+    "uid": "29a21352174bfe2e",
     "name": "Müvəqqəti e-poçt domenləri avtomatik silinməyə icazəli olmalıdır",
     "feature": "",
     "story": "",
@@ -791,14 +792,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "94e6eaafb44d5cf6",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917230747
+      "uid": "29a21352174bfe2e",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952166680
     },
     "images": []
   },
   {
-    "uid": "f1acb9b3fafaa478",
+    "uid": "4ac873088ab6a3",
     "name": "Paylaşılan Pro/Free/real e-poçt ünvanları heç vaxt silinməyə buraxılmamalıdır",
     "feature": "",
     "story": "",
@@ -812,20 +813,20 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "f1acb9b3fafaa478",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917230769
+      "uid": "4ac873088ab6a3",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952166704
     },
     "images": []
   },
   {
-    "uid": "f7c5baf07910547f",
+    "uid": "2b68ca054c340602",
     "name": "Verify QrCodeDecoder decodes generated QR PNG payload accurately",
     "feature": "QR Code Decoding",
     "story": "",
     "category": "Vahid (Unit) Testlər",
     "status": "passed",
-    "duration": 0.9,
+    "duration": 2.5,
     "description": "",
     "steps": [
       "1. Test səhifəsini aç",
@@ -833,14 +834,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "f7c5baf07910547f",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917230736
+      "uid": "2b68ca054c340602",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952166657
     },
     "images": []
   },
   {
-    "uid": "c709814738a322d6",
+    "uid": "93fe82ea31a2b589",
     "name": "Verify QrCodeDecoder rejects non-image bytes",
     "feature": "QR Code Decoding",
     "story": "",
@@ -854,14 +855,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "c709814738a322d6",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917230740
+      "uid": "93fe82ea31a2b589",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952166665
     },
     "images": []
   },
   {
-    "uid": "65080ed42e62387",
+    "uid": "75fda8b4eb453585",
     "name": "Verify QrCodeDecoder rejects null bytes",
     "feature": "QR Code Decoding",
     "story": "",
@@ -875,14 +876,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "65080ed42e62387",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917230743
+      "uid": "75fda8b4eb453585",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952166670
     },
     "images": []
   },
   {
-    "uid": "7be45b881d599b2e",
+    "uid": "14b314b86fcf76f6",
     "name": "Verify default base URL is https://bucard.az",
     "feature": "Framework Configuration",
     "story": "",
@@ -896,14 +897,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "7be45b881d599b2e",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229682
+      "uid": "14b314b86fcf76f6",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952163993
     },
     "images": []
   },
   {
-    "uid": "1bb4c997e9d0c7e1",
+    "uid": "abd2f2704fa2d232",
     "name": "Verify default timeouts have positive values",
     "feature": "Framework Configuration",
     "story": "",
@@ -917,14 +918,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "1bb4c997e9d0c7e1",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229779
+      "uid": "abd2f2704fa2d232",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164110
     },
     "images": []
   },
   {
-    "uid": "cdcee641cc5de1ec",
+    "uid": "f1d65a3813017e26",
     "name": "Verify isAuthAvailable returns false when credentials are not configured",
     "feature": "Framework Configuration",
     "story": "",
@@ -938,14 +939,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "cdcee641cc5de1ec",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229787
+      "uid": "f1d65a3813017e26",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164118
     },
     "images": []
   },
   {
-    "uid": "209acb8c16b0716b",
+    "uid": "215bf67564ce1265",
     "name": "Verify long messages are truncated without exceeding limits",
     "feature": "Security & Sanitization",
     "story": "",
@@ -959,14 +960,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "209acb8c16b0716b",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229813
+      "uid": "215bf67564ce1265",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164146
     },
     "images": []
   },
   {
-    "uid": "2871189189799775",
+    "uid": "6d8d982d36b44876",
     "name": "Verify null or empty messages are handled gracefully",
     "feature": "Security & Sanitization",
     "story": "",
@@ -980,14 +981,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "2871189189799775",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229797
+      "uid": "6d8d982d36b44876",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164130
     },
     "images": []
   },
   {
-    "uid": "caf4d506da4234e",
+    "uid": "f852246695c27a49",
     "name": "Verify password and token parameters are redacted",
     "feature": "Security & Sanitization",
     "story": "",
@@ -1001,14 +1002,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "caf4d506da4234e",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229809
+      "uid": "f852246695c27a49",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164139
     },
     "images": []
   },
   {
-    "uid": "80e64dcc39224ec6",
+    "uid": "85b17acc68ae86e6",
     "name": "Verify proShareUrl derives shared-user URL from pro.username when shareUrl is unset",
     "feature": "Framework Configuration",
     "story": "",
@@ -1022,14 +1023,14 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "80e64dcc39224ec6",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229792
+      "uid": "85b17acc68ae86e6",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164123
     },
     "images": []
   },
   {
-    "uid": "e890acc41e8d41d8",
+    "uid": "3ba3a96f63e444e2",
     "name": "Verify sensitive URLs with query parameters are redacted",
     "feature": "Security & Sanitization",
     "story": "",
@@ -1043,9 +1044,9 @@
       "3. Nəticəni təsdiqlə"
     ],
     "lastPassed": {
-      "uid": "e890acc41e8d41d8",
-      "formatted": "29.11.2026, 01:53",
-      "timestamp": 1795917229804
+      "uid": "3ba3a96f63e444e2",
+      "formatted": "29.11.2026, 11:36",
+      "timestamp": 1795952164135
     },
     "images": []
   }
